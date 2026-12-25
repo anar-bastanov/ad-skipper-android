@@ -18,6 +18,7 @@ class AdHandler(
     private val count: (Counter) -> Unit,
 ) {
     private var skipPressed = false
+    private var lastPresses = emptySet<Press>()
 
     /**
      * Acts on everything that [screens] show right now.
@@ -40,10 +41,28 @@ class AdHandler(
         // stays on while the button goes away, even if the app refuses to be pressed again.
         if (adPlaying && !skipPressed && isEnabled(Option.MUTE_ADS)) muter.mute() else muter.unmute()
 
+        countPresses(closeBanners(screens))
+
         return adPlaying || skippable || muter.isMuting
+    }
+
+    private fun closeBanners(screens: List<AppScreen>): List<Press> {
+        if (!isEnabled(Option.CLOSE_BANNERS)) return emptyList()
+
+        return screens
+            .flatMap { screen -> screen.app.bannerCloseButtons.filter(screen::press) }
+            .map { Press(it, Counter.CLOSED_BANNERS) }
+    }
+
+    /** Counts a button once it is gone, because one press may not be enough. */
+    private fun countPresses(presses: List<Press>) {
+        for (press in lastPresses - presses.toSet()) count(press.counter)
+        lastPresses = presses.toSet()
     }
 
     private fun AppScreen.showsAny(names: List<String>) = names.any { textOf(it) != null }
 
     private fun AppScreen.pressAny(names: List<String>) = names.any(::press)
+
+    private data class Press(val button: String, val counter: Counter)
 }

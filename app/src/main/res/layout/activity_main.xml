@@ -113,6 +113,10 @@
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/mute_ads"
                     style="@style/Widget.AdSkipper.Row" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/close_banners"
+                    style="@style/Widget.AdSkipper.Row" />
             </LinearLayout>
 
             <LinearLayout

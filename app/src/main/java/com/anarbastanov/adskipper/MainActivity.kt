@@ -64,6 +64,7 @@ class MainActivity : AppCompatActivity() {
         with(binding) {
             bind(skipAds, Option.SKIP_ADS, R.string.skip_ads, R.string.skip_ads_summary)
             bind(muteAds, Option.MUTE_ADS, R.string.mute_ads, R.string.mute_ads_summary)
+            bind(closeBanners, Option.CLOSE_BANNERS, R.string.close_banners, R.string.close_banners_summary)
         }
         settings.observe(::showStatus)
         showStatus()

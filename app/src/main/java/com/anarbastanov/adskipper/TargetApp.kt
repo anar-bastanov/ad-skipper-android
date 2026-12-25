@@ -15,6 +15,9 @@ enum class TargetApp(
 
     /** Labels that stay visible for as long as an ad is playing. */
     val adMarkers: List<String>,
+
+    /** Buttons that close what an ad leaves behind on top of the video. */
+    val bannerCloseButtons: List<String> = emptyList(),
 ) {
     YOUTUBE(
         packageName = "com.google.android.youtube",
@@ -25,5 +28,6 @@ enum class TargetApp(
             "modern_miniplayer_icon_only_skip_ad_button",
         ),
         adMarkers = listOf("ad_progress_text", "modern_miniplayer_ad_badge"),
+        bannerCloseButtons = listOf("leave_behind_close_button"),
     ),
 }

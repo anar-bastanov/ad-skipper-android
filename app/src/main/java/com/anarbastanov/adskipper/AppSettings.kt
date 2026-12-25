@@ -9,11 +9,13 @@ import androidx.core.content.edit
 enum class Option(val key: String, val default: Boolean) {
     SKIP_ADS("skip_ads", true),
     MUTE_ADS("mute_ads", true),
+    CLOSE_BANNERS("close_banners", true),
 }
 
 /** Everything that is counted. The keys are stored on devices and must not change. */
 enum class Counter(val key: String, @PluralsRes val text: Int) {
     SKIPPED_ADS("skipped_ads", R.plurals.ads_skipped),
+    CLOSED_BANNERS("closed_banners", R.plurals.banners_closed),
 }
 
 class AppSettings(context: Context) {

@@ -16,6 +16,10 @@
         <item quantity="one">%,d banner closed</item>
         <item quantity="other">%,d banners closed</item>
     </plurals>
+    <plurals name="videos_resumed">
+        <item quantity="one">%,d video resumed</item>
+        <item quantity="other">%,d videos resumed</item>
+    </plurals>
 
     <string name="open_settings">Open settings</string>
     <string name="turn_off">Turn off</string>
@@ -36,6 +40,8 @@
     <string name="section_interruptions">Interruptions</string>
     <string name="dismiss_promos">Dismiss promotions</string>
     <string name="dismiss_promos_summary">Decline Premium offers and other pop-ups at the bottom</string>
+    <string name="keep_playing">Keep playing</string>
+    <string name="keep_playing_summary">Answer Yes when YouTube asks if you are still watching. Works in English and Azerbaijani.</string>
 
     <string name="version">Version %s</string>
     <string name="source_code">Source code</string>

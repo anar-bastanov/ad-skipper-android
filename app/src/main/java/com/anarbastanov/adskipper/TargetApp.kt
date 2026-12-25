@@ -48,3 +48,25 @@ object AdPanel {
 
     val closeLabels = setOf("Close ad panel", "Collapse ad")
 }
+
+/**
+ * The question that pauses a video after about half an hour without a touch.
+ *
+ * It appears in the same bar as messages like "Added to Watch later", and the words are the only
+ * difference. They come from YouTube's servers, not from the app, so they are listed here exactly
+ * as shown. In any other language the question is left alone.
+ */
+object PausePrompt {
+    const val MESSAGE = "snackbar/message"
+    const val CONFIRM_BUTTON = "snackbar/action"
+
+    val questions = setOf(
+        // English
+        "Video paused. Continue watching?",
+        "Still watching? Video will pause soon",
+
+        // Azerbaijani
+        "Video durduruldu. Baxmağa davam etmək istəyirsiniz?",
+        "Hələ də baxırsınız? Video tezliklə durdurulacaq",
+    )
+}

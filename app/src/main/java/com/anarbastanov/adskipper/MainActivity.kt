@@ -66,6 +66,7 @@ class MainActivity : AppCompatActivity() {
             bind(muteAds, Option.MUTE_ADS, R.string.mute_ads, R.string.mute_ads_summary)
             bind(closeBanners, Option.CLOSE_BANNERS, R.string.close_banners, R.string.close_banners_summary)
             bind(dismissPromos, Option.DISMISS_PROMOS, R.string.dismiss_promos, R.string.dismiss_promos_summary)
+            bind(keepPlaying, Option.KEEP_PLAYING, R.string.keep_playing, R.string.keep_playing_summary)
         }
         settings.observe(::showStatus)
         showStatus()

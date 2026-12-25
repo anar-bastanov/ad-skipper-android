@@ -25,7 +25,7 @@ class AdHandlerTest {
 
     @Test
     fun `leaves a normal video alone`() {
-        val screen = FakeScreen(YOUTUBE, "watch_player" to "")
+        val screen = FakeScreen(YOUTUBE, "watch_player" to "", "snackbar/message" to "Added to Watch later", "snackbar/action" to "Change")
 
         assertFalse(handler.handle(listOf(screen)))
         assertEquals(emptyList<String>(), screen.pressed)
@@ -176,21 +176,37 @@ class AdHandlerTest {
     }
 
     @Test
-    fun `counts what it closes, but only once it is gone`() {
+    fun `answers the pause prompt until it is gone`() {
+        for (question in PausePrompt.questions) {
+            val screen = FakeScreen(YOUTUBE, "snackbar/message" to question, "snackbar/action" to "Yes")
+
+            assertTrue(handler.handle(listOf(screen)))
+            assertEquals(listOf("snackbar/action"), screen.pressed)
+        }
+    }
+
+    @Test
+    fun `counts what it closes and answers, but only once it is gone`() {
         val banner = FakeScreen(
             YOUTUBE,
             "leave_behind_close_button" to "",
             "engagement_panel/panel_header" to "Close ad panel",
         )
         val promo = FakeScreen(YOUTUBE, "mealbar_dismiss_button" to "No thanks")
+        val prompt = FakeScreen(
+            YOUTUBE,
+            "snackbar/message" to PausePrompt.questions.first(),
+            "snackbar/action" to "Yes",
+        )
         repeat(3) { handler.handle(listOf(banner)) }
         assertEquals(emptyList<Counter>(), counts)
 
         repeat(3) { handler.handle(listOf(promo)) }
         assertEquals(List(2) { Counter.CLOSED_BANNERS }, counts)
 
+        repeat(3) { handler.handle(listOf(prompt)) }
         repeat(3) { handler.handle(listOf(FakeScreen(YOUTUBE))) }
-        assertEquals(List(3) { Counter.CLOSED_BANNERS }, counts)
+        assertEquals(List(3) { Counter.CLOSED_BANNERS } + Counter.RESUMED_VIDEOS, counts)
     }
 
     @Test
@@ -199,11 +215,22 @@ class AdHandlerTest {
             YOUTUBE,
             "leave_behind_close_button" to "",
             "mealbar_dismiss_button" to "No thanks",
+            "snackbar/message" to PausePrompt.questions.first(),
+            "snackbar/action" to "Yes",
         )
         handler.handle(listOf(screen.apply { reacts = false }))
         handler.handle(listOf(FakeScreen(YOUTUBE)))
 
         assertEquals(emptyList<Counter>(), counts)
+    }
+
+    @Test
+    fun `answers only the window that asks`() {
+        val asking = FakeScreen(YOUTUBE, "snackbar/message" to PausePrompt.questions.first(), "snackbar/action" to "Yes")
+        val other = FakeScreen(YOUTUBE, "snackbar/message" to "Song removed", "snackbar/action" to "Undo")
+        handler.handle(listOf(asking, other))
+
+        assertEquals(emptyList<String>(), other.pressed)
     }
 
     @Test
@@ -215,6 +242,8 @@ class AdHandlerTest {
             "leave_behind_close_button" to "",
             "engagement_panel/panel_header" to "Close ad panel",
             "mealbar_dismiss_button" to "",
+            "snackbar/message" to PausePrompt.questions.first(),
+            "snackbar/action" to "Yes",
         )
         handler.handle(listOf(screen))
 

@@ -44,9 +44,10 @@ class AdHandler(
         // stays on while the button goes away, even if the app refuses to be pressed again.
         if (adPlaying && !skipPressed && isEnabled(Option.MUTE_ADS)) muter.mute() else muter.unmute()
 
-        countPresses(closeBanners(screens) + dismissPromos(screens))
+        val asking = findPausePrompts(screens)
+        countPresses(closeBanners(screens) + dismissPromos(screens) + keepPlaying(asking))
 
-        return adPlaying || skippable || muter.isMuting
+        return adPlaying || skippable || asking.isNotEmpty() || muter.isMuting
     }
 
     private fun closeBanners(screens: List<AppScreen>): List<Press> {
@@ -67,6 +68,16 @@ class AdHandler(
             .flatMap { screen -> screen.app.promoDismissButtons.filter(screen::press) }
             .map { Press(it, Counter.CLOSED_BANNERS) }
     }
+
+    private fun findPausePrompts(screens: List<AppScreen>): List<AppScreen> {
+        if (!isEnabled(Option.KEEP_PLAYING)) return emptyList()
+
+        return screens.filter { it.textOf(PausePrompt.MESSAGE) in PausePrompt.questions }
+    }
+
+    private fun keepPlaying(asking: List<AppScreen>): List<Press> = asking
+        .filter { it.press(PausePrompt.CONFIRM_BUTTON) }
+        .map { Press(PausePrompt.CONFIRM_BUTTON, Counter.RESUMED_VIDEOS) }
 
     /** Counts a button once it is gone, because one press may not be enough. */
     private fun countPresses(presses: List<Press>) {

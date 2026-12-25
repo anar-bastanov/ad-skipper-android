@@ -130,6 +130,10 @@
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/dismiss_promos"
                     style="@style/Widget.AdSkipper.Row" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/keep_playing"
+                    style="@style/Widget.AdSkipper.Row" />
             </LinearLayout>
 
             <LinearLayout

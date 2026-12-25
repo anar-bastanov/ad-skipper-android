@@ -1,0 +1,75 @@
+name: Release
+
+# Pushing a version tag like v1.0.0 tests, builds and signs that version, then publishes it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APK: ad-skipper-${{ github.ref_name }}.apk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches the app version
+        run: |
+          version="v$(sed -n 's/^val appVersion = "\(.*\)"$/\1/p' app/build.gradle.kts)"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match app version $version"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Run lint and unit tests
+        run: ./gradlew lintRelease testReleaseUnitTest
+
+      - name: Build the signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          KEY_ALIAS: adskipper
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets to the repository first"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          ./gradlew assembleRelease
+          rm "$KEYSTORE_FILE"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+
+      # Android only installs an update if it is signed with the same key as the installed version.
+      - name: Check that the APK can update earlier releases
+        env:
+          CERTIFICATE: a641a1b238cda79a85a04af961671cba4b1ba1c832b375968a3f8ff068f562c5
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
+          "$apksigner" verify --print-certs "$APK" | tee certificates.txt
+          grep -q "certificate SHA-256 digest: $CERTIFICATE" certificates.txt
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$APK" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Ad Skipper $GITHUB_REF_NAME" --generate-notes

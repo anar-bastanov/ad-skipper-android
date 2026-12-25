@@ -1,82 +1,162 @@
 package com.anarbastanov.adskipper
 
-import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.accessibility.AccessibilityManager
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import android.text.SpannableStringBuilder
+import android.text.style.TextAppearanceSpan
+import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.text.inSpans
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
+import com.anarbastanov.adskipper.databinding.ActivityMainBinding
+import com.google.android.material.R as MaterialR
+import com.google.android.material.color.DynamicColors
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var am: AccessibilityManager
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var settings: AppSettings
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        noAnim(this, isOpening = true)
+        DynamicColors.applyToActivityIfAvailable(this)
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        am = getSystemService(ACCESSIBILITY_SERVICE) as AccessibilityManager
+        settings = AppSettings(this)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        avoidSystemBars()
 
-        if (intent?.action == "com.anarbastanov.adskipper.OPEN_SETTINGS_SHORTCUT") {
-            openAccessibilitySettings()
-            finishNoAnim()
-            return
-        }
+        with(binding) {
+            ads.clipToOutline = true
 
-        if (isServiceEnabled()) {
-            Toast.makeText(this, getString(R.string.service_already_running), Toast.LENGTH_SHORT).show()
-            finishNoAnim()
-            return
-        }
+            openSettings.setOnClickListener { openAccessibilitySettings() }
+            turnOff.setOnClickListener { ClickerAccessibilityService.turnOff() }
+            needHelp.setOnClickListener { explainRestrictedSettings() }
 
-        AlertDialog.Builder(this)
-            .setTitle(R.string.permission_needed_title)
-            .setMessage(R.string.permission_needed_message)
-            .setPositiveButton(R.string.open_settings) { _, _ ->
-                openAccessibilitySettings()
-                finishNoAnim()
+            version.text = getString(R.string.version, BuildConfig.VERSION_NAME)
+            sourceCode.setOnClickListener {
+                open(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_code_url))))
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> finishNoAnim() }
-            .setOnCancelListener { finishNoAnim() }
+        }
+
+        ClickerAccessibilityService.isRunning.observe(this) { showStatus() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+
+        // Everything shown here may have changed while the screen was away. That includes the options,
+        // because Android can open this screen a second time from the page of the service.
+        with(binding) {
+            bind(skipAds, Option.SKIP_ADS, R.string.skip_ads, R.string.skip_ads_summary)
+        }
+        settings.observe(::showStatus)
+        showStatus()
+    }
+
+    override fun onStop() {
+        settings.observe(null)
+        super.onStop()
+    }
+
+    private fun avoidSystemBars() =
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { root, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            root.updatePadding(left = bars.left, right = bars.right)
+            binding.content.updatePadding(bottom = bars.bottom)
+            insets
+        }
+
+    private fun showStatus() = with(binding) {
+        val on = ClickerAccessibilityService.isRunning.value == true
+
+        val (background, foreground) = if (on) {
+            MaterialR.attr.colorPrimaryContainer to MaterialR.attr.colorOnPrimaryContainer
+        } else {
+            MaterialR.attr.colorSurfaceContainerHighest to MaterialR.attr.colorOnSurface
+        }
+        val textColor = MaterialColors.getColor(status, foreground)
+        status.setCardBackgroundColor(MaterialColors.getColor(status, background))
+        statusTitle.setTextColor(textColor)
+        statusText.setTextColor(textColor)
+        turnOff.setTextColor(textColor)
+        turnOff.strokeColor = ColorStateList.valueOf(textColor)
+
+        statusTitle.setText(if (on) R.string.status_on else R.string.status_off)
+        statusText.text = if (on) listCounts() else getString(R.string.status_off_hint)
+
+        turnOff.isVisible = on
+        openSettings.isVisible = !on
+        needHelp.isVisible = !on && Build.VERSION.SDK_INT >= 33
+    }
+
+    private fun listCounts() = Counter.entries
+        .filter { settings[it] > 0 }
+        .joinToString("\n") { resources.getQuantityString(it.text, settings[it], settings[it]) }
+        .ifEmpty { getString(R.string.nothing_skipped) }
+
+    private fun bind(row: MaterialSwitch, option: Option, @StringRes title: Int, @StringRes summary: Int) {
+        row.text = SpannableStringBuilder(getString(title)).apply {
+            append('\n')
+            inSpans(TextAppearanceSpan(this@MainActivity, R.style.TextAppearance_AdSkipper_Summary)) {
+                append(getString(summary))
+            }
+        }
+        row.setOnCheckedChangeListener(null)
+        row.isChecked = settings[option]
+        row.setOnCheckedChangeListener { _, checked -> settings[option] = checked }
+    }
+
+    /**
+     * Android lets only itself open the page of a single service, so this opens the list. The extra
+     * asks it to scroll to Ad Skipper and highlight it, which system settings without that ignore.
+     */
+    private fun openAccessibilitySettings() {
+        val service = ComponentName(this, ClickerAccessibilityService::class.java).flattenToString()
+        open(
+            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                .putExtra(":settings:fragment_args_key", service)
+                .putExtra(":settings:show_fragment_args", Bundle().apply {
+                    putString(":settings:fragment_args_key", service)
+                })
+        )
+    }
+
+    private fun explainRestrictedSettings() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.restricted_title)
+            .setMessage(R.string.restricted_message)
+            .setPositiveButton(R.string.app_info) { _, _ ->
+                open(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", packageName, null),
+                    )
+                )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    override fun onResume() {
-        super.onResume()
-
-        if (isServiceEnabled()) {
-            Toast.makeText(this, getString(R.string.service_enabled_thanks), Toast.LENGTH_SHORT).show()
-            finishNoAnim()
-        }
-    }
-
-    private fun finishNoAnim() {
-        finish()
-        noAnim(this, isOpening = false)
-    }
-
-    private fun noAnim(activity: Activity, isOpening: Boolean) {
-        if (Build.VERSION.SDK_INT >= 34) {
-            val type = if (isOpening) Activity.OVERRIDE_TRANSITION_OPEN
-            else Activity.OVERRIDE_TRANSITION_CLOSE
-            activity.overrideActivityTransition(type, 0, 0)
-        } else {
-            @Suppress("DEPRECATION")
-            activity.overridePendingTransition(0, 0)
-        }
-    }
-
-    private fun openAccessibilitySettings() {
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-
-    private fun isServiceEnabled(): Boolean {
-        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-        val myComponent = ComponentName(this, ClickerAccessibilityService::class.java).flattenToString()
-        return enabled?.split(':')?.any { it.equals(myComponent, ignoreCase = true) } == true
+    /** A device can lack a browser, or in rare cases even one of the settings pages. */
+    private fun open(intent: Intent) = try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
     }
 }

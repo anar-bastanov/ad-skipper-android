@@ -1,21 +1,31 @@
 <resources>
     <string name="app_name">Ad Skipper</string>
 
-    <string name="app_description">
-        Skips YouTube ads automatically by pressing the Skip button for you.
-    </string>
+    <string name="service_summary">Skips ads in YouTube</string>
+    <string name="service_description">Ad Skipper watches the screen of YouTube. When an ad appears, it presses Skip for you.\n\nIt ignores all other apps, has no internet access, and stores only your settings and the number of skipped ads.</string>
 
-    <string name="permission_needed_title">Enable Accessibility Service</string>
-    <string name="permission_needed_message">
-        To skip ads automatically, enable Ad Skipper in Accessibility settings.
-        You can turn it off at any time.
-    </string>
+    <string name="status_on">The service is on</string>
+    <string name="status_off">The service is off</string>
+    <string name="status_off_hint">To see and press the Skip button, it needs your permission. In the list of accessibility services, tap Ad Skipper and turn it on. Some phones keep it under Installed apps or Downloaded apps.</string>
+    <string name="nothing_skipped">No ads skipped yet</string>
+    <plurals name="ads_skipped">
+        <item quantity="one">%,d ad skipped</item>
+        <item quantity="other">%,d ads skipped</item>
+    </plurals>
 
-    <string name="open_settings">Open Settings</string>
-    <string name="service_already_running">The service is already running.</string>
-    <string name="service_enabled_thanks">Ad Skipper is now active.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="turn_off">Turn off</string>
+    <string name="need_help">Need help?</string>
 
-    <string name="open_accessibility_settings_shortcut_short">Settings</string>
-    <string name="open_accessibility_settings_shortcut_long">Open Ad Skipper Settings</string>
-    <string name="shortcut_disabled_message">Ad Skipper is not available.</string>
+    <string name="restricted_title">If Android blocks the switch</string>
+    <string name="restricted_message">Android restricts accessibility for apps installed outside the Play Store. To allow Ad Skipper:\n\n1. Try to turn it on once, so that Android shows its warning.\n2. Open App info with the button below.\n3. Tap the three dots in the corner, then Allow restricted settings.\n4. Come back and turn on Ad Skipper.</string>
+    <string name="app_info">App info</string>
+
+    <string name="section_ads">Ads</string>
+    <string name="skip_ads">Skip ads</string>
+    <string name="skip_ads_summary">Press Skip as soon as YouTube allows it</string>
+
+    <string name="version">Version %s</string>
+    <string name="source_code">Source code</string>
+    <string name="source_code_url" translatable="false">https://github.com/anar-bastanov/ad-skipper-android</string>
 </resources>

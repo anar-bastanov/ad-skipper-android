@@ -12,7 +12,11 @@ interface AppScreen {
 }
 
 /** Decides what to do about the ads on screen. Knows nothing about Android, so it can be tested alone. */
-class AdHandler {
+class AdHandler(
+    private val isEnabled: (Option) -> Boolean,
+    private val count: (Counter) -> Unit,
+) {
+    private var skipPressed = false
 
     /**
      * Acts on everything that [screens] show right now.
@@ -23,7 +27,12 @@ class AdHandler {
     fun handle(screens: List<AppScreen>): Boolean {
         val skippable = screens.any { it.showsAny(it.app.skipButtons) }
 
-        screens.forEach { it.pressAny(it.app.skipButtons) }
+        // A press only counts once the button is gone, since the app is free to ignore it.
+        if (skipPressed && !skippable) count(Counter.SKIPPED_ADS)
+        val pressed = skippable && isEnabled(Option.SKIP_ADS) &&
+            screens.any { it.pressAny(it.app.skipButtons) }
+        skipPressed = skippable && (skipPressed || pressed)
+
         return skippable
     }
 

@@ -1,0 +1,43 @@
+package com.anarbastanov.adskipper
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.annotation.PluralsRes
+import androidx.core.content.edit
+
+/** Everything the user can turn on or off. The keys are stored on devices and must not change. */
+enum class Option(val key: String, val default: Boolean) {
+    SKIP_ADS("skip_ads", true),
+}
+
+/** Everything that is counted. The keys are stored on devices and must not change. */
+enum class Counter(val key: String, @PluralsRes val text: Int) {
+    SKIPPED_ADS("skipped_ads", R.plurals.ads_skipped),
+}
+
+class AppSettings(context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    // SharedPreferences only keeps weak references to its listeners.
+    private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    operator fun get(option: Option): Boolean = prefs.getBoolean(option.key, option.default)
+
+    operator fun set(option: Option, enabled: Boolean) = prefs.edit { putBoolean(option.key, enabled) }
+
+    operator fun get(counter: Counter): Int = prefs.getInt(counter.key, 0)
+
+    fun count(counter: Counter) {
+        val count = this[counter] + 1
+        prefs.edit { putInt(counter.key, count) }
+    }
+
+    /** Calls [onChange] on the main thread after any value changes, until called again with null. */
+    fun observe(onChange: (() -> Unit)?) {
+        listener?.let(prefs::unregisterOnSharedPreferenceChangeListener)
+        listener = onChange?.let { SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> it() } }
+        listener?.let(prefs::registerOnSharedPreferenceChangeListener)
+    }
+}

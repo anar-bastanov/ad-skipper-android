@@ -7,6 +7,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 
 /**
  * Watches the apps in [TargetApp] and lets [AdHandler] act on what they show.
@@ -21,9 +23,23 @@ class ClickerAccessibilityService : AccessibilityService() {
     private var nextScanAt = NOT_SCHEDULED
     private var lastScanAt = 0L
 
-    private val adHandler = AdHandler()
+    private lateinit var settings: AppSettings
+    private lateinit var adHandler: AdHandler
 
-    override fun onServiceConnected() = scheduleScan(0)
+    override fun onCreate() {
+        super.onCreate()
+
+        settings = AppSettings(this)
+        adHandler = AdHandler(settings::get, settings::count)
+    }
+
+    override fun onServiceConnected() {
+        settings.observe { scheduleScan(0) }
+        scheduleScan(0)
+
+        instance = this
+        running.value = true
+    }
 
     /** The kind of change tells nothing: Android merges events, and what appeared can get lost in that. */
     override fun onAccessibilityEvent(event: AccessibilityEvent) = scheduleScan(EVENT_DELAY_MS)
@@ -57,7 +73,10 @@ class ClickerAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
+        settings.observe(null)
         handler.removeCallbacks(scanTask)
+        instance = null
+        running.value = false
         return super.onUnbind(intent)
     }
 
@@ -66,5 +85,14 @@ class ClickerAccessibilityService : AccessibilityService() {
         private const val EVENT_DELAY_MS = 50L
         private const val MIN_SCAN_INTERVAL_MS = 250L
         private const val AD_RECHECK_MS = 1000L
+
+        private var instance: ClickerAccessibilityService? = null
+        private val running = MutableLiveData(false)
+
+        /** Whether Android is running the service right now. It shares its process with the UI. */
+        val isRunning: LiveData<Boolean> = running
+
+        /** Turns the service off in the system settings too. Only the user can turn it back on. */
+        fun turnOff() = instance?.disableSelf()
     }
 }

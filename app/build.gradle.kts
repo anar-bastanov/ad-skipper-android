@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
-val appVersion = "1.2.0"
+val appVersion = "2.0.0"
 
 android {
     namespace = "com.anarbastanov.adskipper"

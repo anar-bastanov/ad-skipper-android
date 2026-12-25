@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId = "com.anarbastanov.adskipper"
-        minSdk = 25
+        minSdk = 27
         targetSdk = 35
         versionCode = 1
         versionName = "1.2.0"

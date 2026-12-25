@@ -12,6 +12,8 @@ enum class Option(val key: String, val default: Boolean) {
     CLOSE_BANNERS("close_banners", true),
     DISMISS_PROMOS("dismiss_promos", true),
     KEEP_PLAYING("keep_playing", false),
+    YOUTUBE("youtube", true),
+    YOUTUBE_MUSIC("youtube_music", true),
 }
 
 /** Everything that is counted. The keys are stored on devices and must not change. */

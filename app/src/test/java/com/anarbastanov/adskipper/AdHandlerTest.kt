@@ -1,6 +1,7 @@
 package com.anarbastanov.adskipper
 
 import com.anarbastanov.adskipper.TargetApp.YOUTUBE
+import com.anarbastanov.adskipper.TargetApp.YOUTUBE_MUSIC
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -158,6 +159,14 @@ class AdHandlerTest {
     }
 
     @Test
+    fun `handles windows of both apps at once`() {
+        val music = FakeScreen(YOUTUBE_MUSIC, *skippableAd)
+        handler.handle(listOf(FakeScreen(YOUTUBE), music))
+
+        assertEquals(listOf("skip_ad_button"), music.pressed)
+    }
+
+    @Test
     fun `closes leftover banners and promotions`() {
         val screen = FakeScreen(YOUTUBE, "leave_behind_close_button" to "", "mealbar_dismiss_button" to "No thanks")
         handler.handle(listOf(screen))
@@ -227,7 +236,7 @@ class AdHandlerTest {
     @Test
     fun `answers only the window that asks`() {
         val asking = FakeScreen(YOUTUBE, "snackbar/message" to PausePrompt.questions.first(), "snackbar/action" to "Yes")
-        val other = FakeScreen(YOUTUBE, "snackbar/message" to "Song removed", "snackbar/action" to "Undo")
+        val other = FakeScreen(YOUTUBE_MUSIC, "snackbar/message" to "Song removed", "snackbar/action" to "Undo")
         handler.handle(listOf(asking, other))
 
         assertEquals(emptyList<String>(), other.pressed)

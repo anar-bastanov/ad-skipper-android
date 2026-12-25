@@ -71,11 +71,12 @@ class ClickerAccessibilityService : AccessibilityService() {
         if (adHandler.handle(visibleScreens())) scheduleScan(AD_RECHECK_MS)
     }
 
-    /** All windows of these apps, including split screen, dialogs and picture-in-picture. */
+    /** All windows of the enabled apps, including split screen, dialogs and picture-in-picture. */
     private fun visibleScreens(): List<AppScreen> {
+        val apps = TargetApp.entries.filter { settings[it.option] }
         return windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { window ->
             val root = window.root ?: return@mapNotNull null
-            val app = TargetApp.entries.find { it.packageName.contentEquals(root.packageName) }
+            val app = apps.find { it.packageName.contentEquals(root.packageName) }
             app?.let { WindowScreen(it, root) }
         }
     }

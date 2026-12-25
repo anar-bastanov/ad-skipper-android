@@ -5,6 +5,6 @@
     android:accessibilityFlags="flagIncludeNotImportantViews|flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:description="@string/service_description"
-    android:packageNames="com.google.android.youtube"
+    android:packageNames="com.google.android.youtube,com.google.android.apps.youtube.music"
     android:settingsActivity="com.anarbastanov.adskipper.MainActivity"
     android:summary="@string/service_summary" />

@@ -8,6 +8,7 @@ package com.anarbastanov.adskipper
  * the related feature stops acting. It never falls back to guessing from positions on the screen.
  */
 enum class TargetApp(
+    val option: Option,
     val packageName: String,
 
     /** Buttons that end the current ad. They only become visible once the ad may be skipped. */
@@ -23,6 +24,7 @@ enum class TargetApp(
     val promoDismissButtons: List<String> = emptyList(),
 ) {
     YOUTUBE(
+        option = Option.YOUTUBE,
         packageName = "com.google.android.youtube",
         skipButtons = listOf(
             "skip_ad_button",
@@ -33,6 +35,13 @@ enum class TargetApp(
         adMarkers = listOf("ad_progress_text", "modern_miniplayer_ad_badge"),
         bannerCloseButtons = listOf("leave_behind_close_button"),
         promoDismissButtons = listOf("mealbar_dismiss_button"),
+    ),
+
+    YOUTUBE_MUSIC(
+        option = Option.YOUTUBE_MUSIC,
+        packageName = "com.google.android.apps.youtube.music",
+        skipButtons = listOf("skip_ad_button"),
+        adMarkers = listOf("ad_progress_text"),
     ),
 }
 

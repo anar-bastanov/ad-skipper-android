@@ -136,6 +136,23 @@
                     style="@style/Widget.AdSkipper.Row" />
             </LinearLayout>
 
+            <TextView
+                style="@style/Widget.AdSkipper.SectionTitle"
+                android:text="@string/section_apps" />
+
+            <LinearLayout
+                android:id="@+id/apps"
+                style="@style/Widget.AdSkipper.Group">
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/youtube"
+                    style="@style/Widget.AdSkipper.Row" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/youtube_music"
+                    style="@style/Widget.AdSkipper.Row" />
+            </LinearLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

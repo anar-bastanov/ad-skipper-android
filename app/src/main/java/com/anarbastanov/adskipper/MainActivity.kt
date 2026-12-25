@@ -41,7 +41,7 @@ class MainActivity : AppCompatActivity() {
         avoidSystemBars()
 
         with(binding) {
-            listOf(ads, interruptions).forEach { it.clipToOutline = true }
+            listOf(ads, interruptions, apps).forEach { it.clipToOutline = true }
 
             openSettings.setOnClickListener { openAccessibilitySettings() }
             turnOff.setOnClickListener { ClickerAccessibilityService.turnOff() }
@@ -67,6 +67,8 @@ class MainActivity : AppCompatActivity() {
             bind(closeBanners, Option.CLOSE_BANNERS, R.string.close_banners, R.string.close_banners_summary)
             bind(dismissPromos, Option.DISMISS_PROMOS, R.string.dismiss_promos, R.string.dismiss_promos_summary)
             bind(keepPlaying, Option.KEEP_PLAYING, R.string.keep_playing, R.string.keep_playing_summary)
+            bindApp(youtube, TargetApp.YOUTUBE, R.string.youtube)
+            bindApp(youtubeMusic, TargetApp.YOUTUBE_MUSIC, R.string.youtube_music)
         }
         settings.observe(::showStatus)
         showStatus()
@@ -115,16 +117,24 @@ class MainActivity : AppCompatActivity() {
         .joinToString("\n") { resources.getQuantityString(it.text, settings[it], settings[it]) }
         .ifEmpty { getString(R.string.nothing_skipped) }
 
-    private fun bind(row: MaterialSwitch, option: Option, @StringRes title: Int, @StringRes summary: Int) {
+    private fun bind(row: MaterialSwitch, option: Option, @StringRes title: Int, @StringRes summary: Int?) {
         row.text = SpannableStringBuilder(getString(title)).apply {
-            append('\n')
-            inSpans(TextAppearanceSpan(this@MainActivity, R.style.TextAppearance_AdSkipper_Summary)) {
-                append(getString(summary))
+            if (summary != null) {
+                append('\n')
+                inSpans(TextAppearanceSpan(this@MainActivity, R.style.TextAppearance_AdSkipper_Summary)) {
+                    append(getString(summary))
+                }
             }
         }
         row.setOnCheckedChangeListener(null)
         row.isChecked = settings[option]
         row.setOnCheckedChangeListener { _, checked -> settings[option] = checked }
+    }
+
+    private fun bindApp(row: MaterialSwitch, app: TargetApp, @StringRes title: Int) {
+        val installed = packageManager.getLaunchIntentForPackage(app.packageName) != null
+        bind(row, app.option, title, if (installed) null else R.string.not_installed)
+        row.isEnabled = installed
     }
 
     /**

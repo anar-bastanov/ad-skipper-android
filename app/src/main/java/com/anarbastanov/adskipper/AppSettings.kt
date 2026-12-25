@@ -10,6 +10,7 @@ enum class Option(val key: String, val default: Boolean) {
     SKIP_ADS("skip_ads", true),
     MUTE_ADS("mute_ads", true),
     CLOSE_BANNERS("close_banners", true),
+    DISMISS_PROMOS("dismiss_promos", true),
 }
 
 /** Everything that is counted. The keys are stored on devices and must not change. */

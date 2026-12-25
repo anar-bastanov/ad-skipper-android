@@ -44,7 +44,7 @@ class AdHandler(
         // stays on while the button goes away, even if the app refuses to be pressed again.
         if (adPlaying && !skipPressed && isEnabled(Option.MUTE_ADS)) muter.mute() else muter.unmute()
 
-        countPresses(closeBanners(screens))
+        countPresses(closeBanners(screens) + dismissPromos(screens))
 
         return adPlaying || skippable || muter.isMuting
     }
@@ -57,6 +57,14 @@ class AdHandler(
                 val panel = AdPanel.HEADER.takeIf { screen.pressInside(it, AdPanel.closeLabels) }
                 screen.app.bannerCloseButtons.filter(screen::press) + listOfNotNull(panel)
             }
+            .map { Press(it, Counter.CLOSED_BANNERS) }
+    }
+
+    private fun dismissPromos(screens: List<AppScreen>): List<Press> {
+        if (!isEnabled(Option.DISMISS_PROMOS)) return emptyList()
+
+        return screens
+            .flatMap { screen -> screen.app.promoDismissButtons.filter(screen::press) }
             .map { Press(it, Counter.CLOSED_BANNERS) }
     }
 

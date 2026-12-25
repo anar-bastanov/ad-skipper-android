@@ -119,6 +119,19 @@
                     style="@style/Widget.AdSkipper.Row" />
             </LinearLayout>
 
+            <TextView
+                style="@style/Widget.AdSkipper.SectionTitle"
+                android:text="@string/section_interruptions" />
+
+            <LinearLayout
+                android:id="@+id/interruptions"
+                style="@style/Widget.AdSkipper.Group">
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/dismiss_promos"
+                    style="@style/Widget.AdSkipper.Row" />
+            </LinearLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

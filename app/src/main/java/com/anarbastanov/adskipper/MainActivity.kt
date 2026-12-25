@@ -41,7 +41,7 @@ class MainActivity : AppCompatActivity() {
         avoidSystemBars()
 
         with(binding) {
-            ads.clipToOutline = true
+            listOf(ads, interruptions).forEach { it.clipToOutline = true }
 
             openSettings.setOnClickListener { openAccessibilitySettings() }
             turnOff.setOnClickListener { ClickerAccessibilityService.turnOff() }
@@ -65,6 +65,7 @@ class MainActivity : AppCompatActivity() {
             bind(skipAds, Option.SKIP_ADS, R.string.skip_ads, R.string.skip_ads_summary)
             bind(muteAds, Option.MUTE_ADS, R.string.mute_ads, R.string.mute_ads_summary)
             bind(closeBanners, Option.CLOSE_BANNERS, R.string.close_banners, R.string.close_banners_summary)
+            bind(dismissPromos, Option.DISMISS_PROMOS, R.string.dismiss_promos, R.string.dismiss_promos_summary)
         }
         settings.observe(::showStatus)
         showStatus()

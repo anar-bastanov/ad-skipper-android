@@ -18,6 +18,9 @@ enum class TargetApp(
 
     /** Buttons that close what an ad leaves behind on top of the video. */
     val bannerCloseButtons: List<String> = emptyList(),
+
+    /** Buttons that decline a promotion, such as a Premium offer. */
+    val promoDismissButtons: List<String> = emptyList(),
 ) {
     YOUTUBE(
         packageName = "com.google.android.youtube",
@@ -29,6 +32,7 @@ enum class TargetApp(
         ),
         adMarkers = listOf("ad_progress_text", "modern_miniplayer_ad_badge"),
         bannerCloseButtons = listOf("leave_behind_close_button"),
+        promoDismissButtons = listOf("mealbar_dismiss_button"),
     ),
 }
 

@@ -158,11 +158,11 @@ class AdHandlerTest {
     }
 
     @Test
-    fun `closes leftover banners`() {
-        val screen = FakeScreen(YOUTUBE, "leave_behind_close_button" to "")
+    fun `closes leftover banners and promotions`() {
+        val screen = FakeScreen(YOUTUBE, "leave_behind_close_button" to "", "mealbar_dismiss_button" to "No thanks")
         handler.handle(listOf(screen))
 
-        assertEquals(listOf("leave_behind_close_button"), screen.pressed)
+        assertEquals(listOf("leave_behind_close_button", "mealbar_dismiss_button"), screen.pressed)
     }
 
     @Test
@@ -182,16 +182,24 @@ class AdHandlerTest {
             "leave_behind_close_button" to "",
             "engagement_panel/panel_header" to "Close ad panel",
         )
+        val promo = FakeScreen(YOUTUBE, "mealbar_dismiss_button" to "No thanks")
         repeat(3) { handler.handle(listOf(banner)) }
         assertEquals(emptyList<Counter>(), counts)
 
-        repeat(3) { handler.handle(listOf(FakeScreen(YOUTUBE))) }
+        repeat(3) { handler.handle(listOf(promo)) }
         assertEquals(List(2) { Counter.CLOSED_BANNERS }, counts)
+
+        repeat(3) { handler.handle(listOf(FakeScreen(YOUTUBE))) }
+        assertEquals(List(3) { Counter.CLOSED_BANNERS }, counts)
     }
 
     @Test
     fun `does not count a button that does not react`() {
-        val screen = FakeScreen(YOUTUBE, "leave_behind_close_button" to "")
+        val screen = FakeScreen(
+            YOUTUBE,
+            "leave_behind_close_button" to "",
+            "mealbar_dismiss_button" to "No thanks",
+        )
         handler.handle(listOf(screen.apply { reacts = false }))
         handler.handle(listOf(FakeScreen(YOUTUBE)))
 
@@ -206,6 +214,7 @@ class AdHandlerTest {
             *skippableAd,
             "leave_behind_close_button" to "",
             "engagement_panel/panel_header" to "Close ad panel",
+            "mealbar_dismiss_button" to "",
         )
         handler.handle(listOf(screen))
 

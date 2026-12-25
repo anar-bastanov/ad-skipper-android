@@ -4,8 +4,8 @@ package com.anarbastanov.adskipper
  * The apps Ad Skipper works in, and what the interesting parts of their screens are called.
  *
  * Every name is a resource entry name that the app itself declares in its layouts, so it is the
- * same in every language. If an update renames a view, the related feature stops
- * acting. It never falls back to guessing from positions on the screen.
+ * same in every language. "a/b" means the view b inside the view a. If an update renames a view,
+ * the related feature stops acting. It never falls back to guessing from positions on the screen.
  */
 enum class TargetApp(
     val packageName: String,
@@ -30,4 +30,17 @@ enum class TargetApp(
         adMarkers = listOf("ad_progress_text", "modern_miniplayer_ad_badge"),
         bannerCloseButtons = listOf("leave_behind_close_button"),
     ),
+}
+
+/**
+ * The panels that ads open under the video, or next to it in fullscreen, during an ad or later.
+ *
+ * Comments, chapters and the description open in the same kind of panel. Only the label of the close
+ * button tells them apart. It comes from YouTube's servers, so it is listed here exactly as sent. In
+ * any other language the panel is left open.
+ */
+object AdPanel {
+    const val HEADER = "engagement_panel/panel_header"
+
+    val closeLabels = setOf("Close ad panel", "Collapse ad")
 }

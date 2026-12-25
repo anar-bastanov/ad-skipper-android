@@ -30,8 +30,8 @@
     <string name="skip_ads_summary">Press Skip as soon as YouTube allows it</string>
     <string name="mute_ads">Mute ads</string>
     <string name="mute_ads_summary">Silence media sound until the ad is over</string>
-    <string name="close_banners">Close leftover banners</string>
-    <string name="close_banners_summary">Remove the card that some ads leave on the video</string>
+    <string name="close_banners">Close ad banners</string>
+    <string name="close_banners_summary">Remove the cards and panels that some ads open. Panels only close in English.</string>
 
     <string name="version">Version %s</string>
     <string name="source_code">Source code</string>

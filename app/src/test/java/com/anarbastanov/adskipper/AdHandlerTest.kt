@@ -166,13 +166,27 @@ class AdHandlerTest {
     }
 
     @Test
+    fun `closes the panel of an ad, but no other panel`() {
+        val adPanel = FakeScreen(YOUTUBE, *ad, "engagement_panel/panel_header" to "Close ad panel")
+        val comments = FakeScreen(YOUTUBE, *ad, "engagement_panel/panel_header" to "Close")
+        handler.handle(listOf(adPanel, comments))
+
+        assertEquals(listOf("engagement_panel/panel_header"), adPanel.pressed)
+        assertEquals(emptyList<String>(), comments.pressed)
+    }
+
+    @Test
     fun `counts what it closes, but only once it is gone`() {
-        val banner = FakeScreen(YOUTUBE, "leave_behind_close_button" to "")
+        val banner = FakeScreen(
+            YOUTUBE,
+            "leave_behind_close_button" to "",
+            "engagement_panel/panel_header" to "Close ad panel",
+        )
         repeat(3) { handler.handle(listOf(banner)) }
         assertEquals(emptyList<Counter>(), counts)
 
         repeat(3) { handler.handle(listOf(FakeScreen(YOUTUBE))) }
-        assertEquals(listOf(Counter.CLOSED_BANNERS), counts)
+        assertEquals(List(2) { Counter.CLOSED_BANNERS }, counts)
     }
 
     @Test
@@ -191,6 +205,7 @@ class AdHandlerTest {
             YOUTUBE,
             *skippableAd,
             "leave_behind_close_button" to "",
+            "engagement_panel/panel_header" to "Close ad panel",
         )
         handler.handle(listOf(screen))
 
@@ -212,4 +227,6 @@ private class FakeScreen(override val app: TargetApp, vararg views: Pair<String,
         pressed += name
         return reacts
     }
+
+    override fun pressInside(name: String, labels: Set<String>) = views[name] in labels && press(name)
 }

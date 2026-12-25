@@ -9,6 +9,9 @@ interface AppScreen {
 
     /** Presses the visible view called [name]. Returns false if there is none or it did not react. */
     fun press(name: String): Boolean
+
+    /** Like [press], but for a nameless button inside [name] that screen readers call one of [labels]. */
+    fun pressInside(name: String, labels: Set<String>): Boolean
 }
 
 /** Decides what to do about the ads on screen. Knows nothing about Android, so it can be tested alone. */
@@ -50,7 +53,10 @@ class AdHandler(
         if (!isEnabled(Option.CLOSE_BANNERS)) return emptyList()
 
         return screens
-            .flatMap { screen -> screen.app.bannerCloseButtons.filter(screen::press) }
+            .flatMap { screen ->
+                val panel = AdPanel.HEADER.takeIf { screen.pressInside(it, AdPanel.closeLabels) }
+                screen.app.bannerCloseButtons.filter(screen::press) + listOfNotNull(panel)
+            }
             .map { Press(it, Counter.CLOSED_BANNERS) }
     }
 

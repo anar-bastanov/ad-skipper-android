@@ -15,11 +15,23 @@ class WindowScreen(
 
     override fun textOf(name: String) = find(name).firstOrNull()?.let { it.text?.toString().orEmpty() }
 
-    override fun press(name: String) = find(name).any {
-        it.isClickable && it.isEnabled && it.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-    }
+    override fun press(name: String) = find(name).any(::pressNode)
+
+    override fun pressInside(name: String, labels: Set<String>) =
+        find(name).flatMap(::withDescendants).any {
+            it.isVisibleToUser && it.contentDescription?.toString() in labels && pressNode(it)
+        }
+
+    private fun pressNode(node: AccessibilityNodeInfo) =
+        node.isClickable && node.isEnabled && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+
+    private fun withDescendants(node: AccessibilityNodeInfo): List<AccessibilityNodeInfo> =
+        listOf(node) + (0 until node.childCount).mapNotNull(node::getChild).flatMap(::withDescendants)
 
     private fun find(name: String): List<AccessibilityNodeInfo> =
-        root.findAccessibilityNodeInfosByViewId("${root.packageName}:id/$name").orEmpty()
+        name.split('/')
+            .fold(listOf(root)) { parents, id ->
+                parents.flatMap { it.findAccessibilityNodeInfosByViewId("${root.packageName}:id/$id").orEmpty() }
+            }
             .filter { it.isVisibleToUser }
 }

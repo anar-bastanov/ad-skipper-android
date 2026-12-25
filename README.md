@@ -1,69 +1,128 @@
 # Ad Skipper
 
-Ad Skipper is a lightweight helper for **YouTube**. When a skippable ad appears, it automatically presses the skip button as soon as it becomes available (typically after about five seconds), then continues running quietly in the background.
+Ad Skipper is a small Android app that deals with ads in **YouTube** and **YouTube Music**. It presses the skip button for you as soon as it appears, and keeps ads silent until then.
+
+It runs quietly in the background, without notifications and without internet access.
+
+## Features
+
+- **Skip ads** the moment YouTube allows it, in the full player, in fullscreen and in the miniplayer.
+- **Mute ads** until they are skipped or over. The sound of your video comes back right after.
+- **Close ad banners**, the cards that some ads leave on top of the video and the "Sponsored" panels that open below it.
+- **Dismiss promotions**, such as Premium offers that slide in at the bottom.
+- **Keep playing** when YouTube pauses to ask *"Video paused. Continue watching?"*. This one is off by default.
+
+Each of these can be turned on or off, and so can YouTube and YouTube Music as a whole.
 
 > [!CAUTION]
 > **Sensitive apps (banking, finance, enterprise)**
 >
-> Some apps that handle sensitive information may refuse to open or function while system assistance features are active. This is a security measure implemented by those apps.
+> Some apps that handle sensitive information may refuse to open or function while an accessibility service is active. This is a security measure implemented by those apps.
 >
-> If you encounter this, temporarily **disable Ad Skipper** in settings before using those apps. **Turn it back on** afterwards to continue skipping ads.
+> If you encounter this, open Ad Skipper and tap **Turn off** before using those apps. **Turn it back on** afterwards to continue skipping ads.
 
 ## Requirements
 
 - Android 8.1 (API level 27) or newer
-- Official YouTube app installed (`com.google.android.youtube`)
+- The official YouTube app (`com.google.android.youtube`), YouTube Music app (`com.google.android.apps.youtube.music`), or both
 - Accessibility permission in system settings
 
 ## Installation
 
-1. **Download** the latest APK from [GitHub Releases](https://github.com/anar-bastanov/ad-skipper-android/releases/latest), or build the app with Android Studio.
+1. **Download** the latest APK from [GitHub Releases](https://github.com/anar-bastanov/ad-skipper-android/releases/latest).
 
-2. **Install** the APK on your device, and enable **Install unknown apps** if prompted.
+2. **Install** the APK on your device, and allow your browser to **install unknown apps** if prompted.
 
-3. Launch the app and choose **Open Settings**.
+3. Launch the app and tap **Open settings**.
 
-4. In system settings, locate Ad Skipper under **Accessibility** and **turn it on**.
+4. Tap **Ad Skipper** in the list and **turn it on**. Some phones, such as Samsung and Xiaomi, keep it one level deeper, under **Installed apps** or **Downloaded apps**.
 
-5. **Enjoy YouTube** as usual. Skippable ads will be dismissed automatically.
+5. **Enjoy YouTube** as usual.
 
 If you encounter warnings or setup issues, **read below**.
 
 ## Troubleshooting
 
-Ad Skipper is **open source**, so you can inspect the code yourself. The app runs **entirely on your device** and does not require internet access. It does not collect, store, or transmit any personal data. It does exactly what is described and nothing more.
-
 > [!WARNING]
 > **Google Play Protect alerts**
 >
-> Because Ad Skipper uses this system permission to detect and press the Skip Ad button, **Play Protect** may show a warning such as "This app may be harmful". This is a generic warning shown to any app with this type of permission.
+> Because Ad Skipper uses the accessibility permission to detect and press buttons, **Play Protect** may show a warning such as "This app may be harmful". This is a generic warning shown for apps with this type of permission.
 >
-> If Play Protect blocks installation, you can safely choose **Install anyway** once you have verified you downloaded it from the official [GitHub Releases](https://github.com/ad-skipper-android/youtube-ad-skipper/releases/latest).
+> If Play Protect blocks installation, you can choose **Install anyway** once you have verified you downloaded it from the official [GitHub Releases](https://github.com/anar-bastanov/ad-skipper-android/releases/latest).
 >
 > In rare cases Play Protect may continue to **block or remove** the app. You can temporarily **pause Play Protect scanning** in the Play Store (`Profile > Play Protect > Settings`), complete installation, and then **re-enable Play Protect** immediately afterwards.
 
 > [!WARNING]
-> **Restricted Settings on Android 13+**
+> **Restricted settings on Android 13+**
 >
-> On Android 13 and newer, Google blocks Accessibility for apps installed outside the Play Store. If you see **"App was denied access | Controlled by Restricted Setting"**, follow these steps:
+> On Android 13 and newer, Google blocks accessibility for apps installed outside the Play Store. If you see **"App was denied access"** or **"Controlled by Restricted Setting"**, follow these steps:
 >
-> 1. Open `Settings > Apps > Ad Skipper`.
+> 1. Try to turn on Ad Skipper once, so that Android shows the message above.
 >
-> 2. Tap the **three-dot menu** in the top-right corner.
+> 2. Open `Settings > Apps > Ad Skipper`. In the app, **Need help?** takes you there.
 >
-> 3. Select **Allow restricted settings**.
+> 3. Tap the **three-dot menu** in the top-right corner and select **Allow restricted settings**.
 >
-> 4. If you don't see this option:
->
->    - Enable **Developer options**: go to `Settings > About phone` and tap **Build number** seven times.
->
->    - Enter your **PIN**, then repeat the steps above.
->
->    - If the option still doesn't appear, try **opening Ad Skipper once**, then check again.
->
->    - On some phones, you may need to **reinstall the app** after enabling Developer options.
+> 4. Go back and turn on Ad Skipper.
 
-After this one-time setup, Ad Skipper will work normally in the background.
+## Limitations
+
+- **Ads without a skip button** cannot be skipped. They are muted until they end.
+- **Covered video:** Ad Skipper only sees ads while the app is visible. If something covers it completely, such as the notification shade, the sound comes back until you return.
+- **Picture-in-picture:** ads can be muted but not skipped. Android does not let any app press buttons inside a picture-in-picture window.
+- **Muting** affects all media sound, because Android has no way to mute a single app. If you turn the volume up during an ad, Ad Skipper leaves it alone until that ad is skipped or the ads are over.
+- **Keep playing** recognizes the question by its words, so it only works when YouTube is in English or Azerbaijani.
+- **YouTube Music:** ads are skipped and muted there, but closing banners and dismissing promotions only work in YouTube.
+- **Cards on top of the video** can only be closed if they have an **X**. YouTube hides it for some users and leaves just a three-dot menu.
+- **"Sponsored" panels** are recognized by the label of their close button, so they only close when YouTube is in English.
+
+## Privacy
+
+Ad Skipper is **open source**, so you can inspect the code yourself. It runs **entirely on your device** and does not even have the permission to access the internet. It reacts only to YouTube and YouTube Music, and stores only your settings, the number of skipped ads, and whether it has muted the sound.
+
+## How it works
+
+Ad Skipper is an [accessibility service](https://developer.android.com/guide/topics/ui/accessibility/service). When something changes on the screen of YouTube, Android notifies it, and it looks for a few views by the names that YouTube itself gives them, such as `skip_ad_button`. Only the pause question and the "Sponsored" panels have no name of their own, so those are recognized by their exact words. It never taps at positions on the screen and never reads images or guesses. While no ad is playing, it does nothing between those notifications, so it barely uses any battery.
+
+If a YouTube update breaks a feature, the names and words to adjust are all in [`TargetApp.kt`](app/src/main/java/com/anarbastanov/adskipper/TargetApp.kt).
+
+| File | Purpose |
+| --- | --- |
+| [`ClickerAccessibilityService.kt`](app/src/main/java/com/anarbastanov/adskipper/ClickerAccessibilityService.kt) | Receives events and decides when to look at the screen |
+| [`AdHandler.kt`](app/src/main/java/com/anarbastanov/adskipper/AdHandler.kt) | Decides what to press and when to mute |
+| [`AdMuter.kt`](app/src/main/java/com/anarbastanov/adskipper/AdMuter.kt) | Mutes, and makes sure the sound always comes back |
+| [`TargetApp.kt`](app/src/main/java/com/anarbastanov/adskipper/TargetApp.kt) | Names of the views in YouTube and YouTube Music |
+| [`MainActivity.kt`](app/src/main/java/com/anarbastanov/adskipper/MainActivity.kt) | The settings screen |
+
+## Building
+
+Open the project in Android Studio, or use the command line:
+
+```sh
+./gradlew assembleDebug             # build the app
+./gradlew lint testDebugUnitTest    # check the code and run unit tests
+./gradlew connectedDebugAndroidTest # run tests on a connected device or emulator
+```
+
+### Releasing
+
+Pushing a version tag builds, signs and publishes that version on GitHub:
+
+1. Set `appVersion` in [`app/build.gradle.kts`](app/build.gradle.kts) and commit it.
+
+2. Tag the commit with the same version and push the tag:
+
+   ```sh
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+The [workflow](.github/workflows/release.yml) needs two repository secrets, under `Settings > Secrets and variables > Actions`:
+
+| Secret | Value |
+| --- | --- |
+| `KEYSTORE_BASE64` | The keystore file, encoded as Base64 |
+| `KEYSTORE_PASSWORD` | The password of the keystore, which is also the password of its key |
 
 ## License
 

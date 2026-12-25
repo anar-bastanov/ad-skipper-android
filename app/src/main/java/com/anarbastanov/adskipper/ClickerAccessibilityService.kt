@@ -1,132 +1,70 @@
 package com.anarbastanov.adskipper
 
 import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.AccessibilityServiceInfo
-import android.accessibilityservice.GestureDescription
-import android.graphics.Path
-import android.graphics.Rect
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 
+/**
+ * Watches the apps in [TargetApp] and lets [AdHandler] act on what they show.
+ *
+ * Android remembers an enabled service by its class name. Renaming this class would silently turn
+ * the service off for everyone who updates.
+ */
 class ClickerAccessibilityService : AccessibilityService() {
 
-    private val targetPackage = "com.google.android.youtube"
-
-    private val targetViewId = "$targetPackage:id/skip_ad_button"
-
+    private val handler = Handler(Looper.getMainLooper())
+    private val scanTask = Runnable { scan() }
+    private var nextScanAt = NOT_SCHEDULED
     private var lastScanAt = 0L
-    private val scanCooldownMs = 200L
-    private var lastClickAt = 0L
-    private val clickDebounceMs = 3000L
 
-//    private val targetViewIds = arrayOf(
-//        "$targetPackage:id/skip_ad_button"
-//    )
+    private val adHandler = AdHandler()
 
-//    private val targetTexts = arrayOf(
-//        "Dismiss",
-//        "SKIP TRIAL",
-//        "No thanks",
-//        "Don't renew"
-//    )
+    override fun onServiceConnected() = scheduleScan(0)
 
-//    private val targetContentDescriptions = arrayOf(
-//        "Close ad panel",
-//        "Dismiss"
-//    )
+    /** The kind of change tells nothing: Android merges events, and what appeared can get lost in that. */
+    override fun onAccessibilityEvent(event: AccessibilityEvent) = scheduleScan(EVENT_DELAY_MS)
 
-    private val tmpRect = Rect()
-    private val tapPath = Path()
+    /** Scans after [delay], or sooner if a scan is already due. Never drops the last of many events. */
+    private fun scheduleScan(delay: Long) {
+        val at = maxOf(SystemClock.uptimeMillis() + delay, lastScanAt + MIN_SCAN_INTERVAL_MS)
+        if (at >= nextScanAt) return
 
-    override fun onServiceConnected() {
-        serviceInfo = AccessibilityServiceInfo().apply {
-            eventTypes = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
-            feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
-            notificationTimeout = 250
-            flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
-            packageNames = arrayOf(targetPackage)
+        handler.removeCallbacks(scanTask)
+        handler.postAtTime(scanTask, at)
+        nextScanAt = at
+    }
+
+    private fun scan() {
+        nextScanAt = NOT_SCHEDULED
+        lastScanAt = SystemClock.uptimeMillis()
+
+        if (adHandler.handle(visibleScreens())) scheduleScan(AD_RECHECK_MS)
+    }
+
+    /** All windows of these apps, including split screen, dialogs and picture-in-picture. */
+    private fun visibleScreens(): List<AppScreen> {
+        return windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { window ->
+            val root = window.root ?: return@mapNotNull null
+            val app = TargetApp.entries.find { it.packageName.contentEquals(root.packageName) }
+            app?.let { WindowScreen(it, root) }
         }
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.packageName != targetPackage) return
+    override fun onInterrupt() = Unit
 
-        val types = event.contentChangeTypes
-        if (types != 0 &&
-            (types and (AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE
-//                    or AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT
-//                    or AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION
-            )) == 0) {
-            return
-        }
-
-//        val root: AccessibilityNodeInfo = event.source ?: rootInActiveWindow ?: return
-
-        val now = android.os.SystemClock.uptimeMillis()
-        if (now - lastClickAt < clickDebounceMs) return
-        if (now - lastScanAt < scanCooldownMs) return
-        lastScanAt = now
-
-        val root = rootInActiveWindow ?: return
-        try {
-            val nodes = root.findAccessibilityNodeInfosByViewId(targetViewId)
-            if (!nodes.isNullOrEmpty() && clickNodeOrParent(nodes[0])) {
-                lastClickAt = now
-            }
-        }
-        catch (_: RuntimeException) {}
-
-//        for (id in targetViewIds) {
-//            val nodes = try { root.findAccessibilityNodeInfosByViewId(id) ?: emptyList() }
-//            catch (_: RuntimeException) { emptyList() }
-//
-//            for (n in nodes) {
-//                if (clickNodeOrParent(n)) return
-//            }
-//        }
-
-//        for (t in targetTexts) {
-//            val nodes = root.findAccessibilityNodeInfosByText(t) ?: emptyList()
-//
-//            for (n in nodes) {
-//                if (TextUtils.equals(n.text, t) && clickNodeOrParent(n)) return
-//            }
-//        }
-
-//        for (d in targetContentDescriptions) {
-//            val nodes = root.findAccessibilityNodeInfosByText(d) ?: emptyList()
-//
-//            for (n in nodes) {
-//                if (TextUtils.equals(n.contentDescription, d) && clickNodeOrParent(n)) return
-//            }
-//        }
+    override fun onUnbind(intent: Intent?): Boolean {
+        handler.removeCallbacks(scanTask)
+        return super.onUnbind(intent)
     }
 
-    override fun onInterrupt() {}
-
-    private fun clickNodeOrParent(node: AccessibilityNodeInfo): Boolean {
-        var cur = node
-        var hops = 0
-
-        while (true) {
-            if (cur.isVisibleToUser && cur.isEnabled && cur.isClickable) {
-                if (cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
-            }
-
-            if (++hops == 6) break
-            cur = cur.parent ?: break
-        }
-
-        node.getBoundsInScreen(tmpRect)
-
-        if (!tmpRect.isEmpty) {
-            tapPath.rewind()
-            tapPath.moveTo(tmpRect.exactCenterX(), tmpRect.exactCenterY())
-            val stroke = GestureDescription.StrokeDescription(tapPath, 0, 10)
-            val gesture = GestureDescription.Builder().addStroke(stroke).build()
-            return dispatchGesture(gesture, null, null)
-        }
-
-        return false
+    companion object {
+        private const val NOT_SCHEDULED = Long.MAX_VALUE
+        private const val EVENT_DELAY_MS = 50L
+        private const val MIN_SCAN_INTERVAL_MS = 250L
+        private const val AD_RECHECK_MS = 1000L
     }
 }

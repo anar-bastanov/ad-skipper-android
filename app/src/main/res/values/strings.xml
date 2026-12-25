@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">Ad Skipper</string>
 
-    <string name="service_summary">Skips ads in YouTube</string>
-    <string name="service_description">Ad Skipper watches the screen of YouTube. When an ad appears, it presses Skip for you.\n\nIt ignores all other apps, has no internet access, and stores only your settings and the number of skipped ads.</string>
+    <string name="service_summary">Skips and mutes ads in YouTube</string>
+    <string name="service_description">Ad Skipper watches the screen of YouTube. When an ad appears, it mutes the sound and presses Skip for you.\n\nIt ignores all other apps, has no internet access, and stores only your settings, the number of skipped ads, and whether it has muted the sound.</string>
 
     <string name="status_on">The service is on</string>
     <string name="status_off">The service is off</string>
@@ -24,6 +24,8 @@
     <string name="section_ads">Ads</string>
     <string name="skip_ads">Skip ads</string>
     <string name="skip_ads_summary">Press Skip as soon as YouTube allows it</string>
+    <string name="mute_ads">Mute ads</string>
+    <string name="mute_ads_summary">Silence media sound until the ad is over</string>
 
     <string name="version">Version %s</string>
     <string name="source_code">Source code</string>

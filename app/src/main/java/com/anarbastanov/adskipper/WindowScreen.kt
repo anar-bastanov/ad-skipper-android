@@ -6,7 +6,7 @@ import android.view.accessibility.AccessibilityNodeInfo
  * An [AppScreen] on top of a real window, given by its [root] node.
  *
  * In picture-in-picture the views can be seen but not pressed: Android reports nothing inside such a
- * window as clickable, and sends all actions to its own controls instead. Ads cannot be skipped there.
+ * window as clickable, and sends all actions to its own controls instead. Ads are only muted there.
  */
 class WindowScreen(
     override val app: TargetApp,

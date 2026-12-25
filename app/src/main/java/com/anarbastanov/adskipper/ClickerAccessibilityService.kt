@@ -2,6 +2,7 @@ package com.anarbastanov.adskipper
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -24,16 +25,25 @@ class ClickerAccessibilityService : AccessibilityService() {
     private var lastScanAt = 0L
 
     private lateinit var settings: AppSettings
+    private lateinit var muter: AdMuter
     private lateinit var adHandler: AdHandler
 
     override fun onCreate() {
         super.onCreate()
 
         settings = AppSettings(this)
-        adHandler = AdHandler(settings::get, settings::count)
+        muter = AdMuter(
+            volume = SystemMediaVolume(getSystemService(AudioManager::class.java)),
+            isMutedByUs = settings::mutedByUs,
+            setMutedByUs = { settings.mutedByUs = it },
+        )
+        adHandler = AdHandler(settings::get, muter, settings::count)
     }
 
     override fun onServiceConnected() {
+        // The previous process may have died in the middle of an ad.
+        muter.restore()
+
         settings.observe { scheduleScan(0) }
         scheduleScan(0)
 
@@ -75,6 +85,7 @@ class ClickerAccessibilityService : AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         settings.observe(null)
         handler.removeCallbacks(scanTask)
+        muter.restore()
         instance = null
         running.value = false
         return super.onUnbind(intent)

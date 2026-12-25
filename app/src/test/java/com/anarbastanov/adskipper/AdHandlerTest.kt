@@ -9,15 +9,19 @@ import org.junit.Test
 class AdHandlerTest {
 
     private val enabled = Option.entries.toMutableSet()
+    private val volume = FakeVolume()
+    private var mutedByUs = false
     private val counts = mutableListOf<Counter>()
     private val skippedAds get() = counts.count { it == Counter.SKIPPED_ADS }
 
     private val handler = AdHandler(
         isEnabled = { it in enabled },
+        muter = AdMuter(volume, { mutedByUs }, { mutedByUs = it }),
         count = { counts += it },
     )
 
-    private val skippableAd = arrayOf("ad_progress_text" to "Sponsored", "skip_ad_button" to "")
+    private val ad = arrayOf("ad_progress_text" to "Sponsored")
+    private val skippableAd = arrayOf(*ad, "skip_ad_button" to "")
 
     @Test
     fun `leaves a normal video alone`() {
@@ -25,15 +29,26 @@ class AdHandlerTest {
 
         assertFalse(handler.handle(listOf(screen)))
         assertEquals(emptyList<String>(), screen.pressed)
+        assertFalse(volume.isSilent)
     }
 
     @Test
-    fun `presses skip and keeps checking until the button is gone`() {
+    fun `mutes an ad and keeps checking until it is over`() {
+        assertTrue(handler.handle(listOf(FakeScreen(YOUTUBE, *ad))))
+        assertTrue(volume.isSilent)
+
+        assertFalse(handler.handle(listOf(FakeScreen(YOUTUBE))))
+        assertFalse(volume.isSilent)
+    }
+
+    @Test
+    fun `presses skip and turns the sound back on right away`() {
         val screen = FakeScreen(YOUTUBE, *skippableAd)
+        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
 
         assertTrue(handler.handle(listOf(screen)))
         assertEquals(listOf("skip_ad_button"), screen.pressed)
-        assertFalse(handler.handle(listOf(FakeScreen(YOUTUBE))))
+        assertFalse(volume.isSilent)
     }
 
     @Test
@@ -74,16 +89,57 @@ class AdHandlerTest {
         repeat(2) { assertTrue(handler.handle(listOf(screen))) }
 
         assertEquals(listOf("skip_ad_button", "skip_ad_button"), screen.pressed)
+        assertTrue(volume.isSilent)
         assertEquals(0, skippedAds)
     }
 
     @Test
-    fun `counts an ad when only the first press is accepted`() {
+    fun `keeps the sound on when only the first press is accepted`() {
         handler.handle(listOf(FakeScreen(YOUTUBE, *skippableAd)))
-        repeat(2) { handler.handle(listOf(FakeScreen(YOUTUBE, *skippableAd).apply { reacts = false })) }
+        repeat(2) {
+            handler.handle(listOf(FakeScreen(YOUTUBE, *skippableAd).apply { reacts = false }))
+            assertFalse(volume.isSilent)
+        }
 
         handler.handle(listOf(FakeScreen(YOUTUBE)))
         assertEquals(1, skippedAds)
+    }
+
+    @Test
+    fun `mutes the second ad after skipping the first`() {
+        handler.handle(listOf(FakeScreen(YOUTUBE, *skippableAd)))
+        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
+
+        assertTrue(volume.isSilent)
+        assertEquals(1, skippedAds)
+    }
+
+    @Test
+    fun `turns the sound back on when the app disappears`() {
+        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
+
+        assertFalse(handler.handle(emptyList()))
+        assertFalse(volume.isSilent)
+    }
+
+    @Test
+    fun `keeps checking until the sound is really back`() {
+        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        volume.refusesToUnmute = true
+        assertTrue(handler.handle(emptyList()))
+
+        volume.refusesToUnmute = false
+        assertFalse(handler.handle(emptyList()))
+        assertFalse(volume.isSilent)
+    }
+
+    @Test
+    fun `turns the sound back on when muting is switched off`() {
+        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        enabled -= Option.MUTE_ADS
+        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
+
+        assertFalse(volume.isSilent)
     }
 
     @Test
@@ -111,6 +167,7 @@ class AdHandlerTest {
         handler.handle(listOf(screen))
 
         assertEquals(emptyList<String>(), screen.pressed)
+        assertFalse(volume.isSilent)
     }
 }
 

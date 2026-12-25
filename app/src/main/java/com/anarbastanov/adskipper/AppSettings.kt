@@ -8,6 +8,7 @@ import androidx.core.content.edit
 /** Everything the user can turn on or off. The keys are stored on devices and must not change. */
 enum class Option(val key: String, val default: Boolean) {
     SKIP_ADS("skip_ads", true),
+    MUTE_ADS("mute_ads", true),
 }
 
 /** Everything that is counted. The keys are stored on devices and must not change. */
@@ -34,10 +35,19 @@ class AppSettings(context: Context) {
         prefs.edit { putInt(counter.key, count) }
     }
 
+    /** Whether the media volume is muted because of an ad. Written at once, so it survives a crash. */
+    var mutedByUs: Boolean
+        get() = prefs.getBoolean(MUTED_BY_US, false)
+        set(value) = prefs.edit(commit = true) { putBoolean(MUTED_BY_US, value) }
+
     /** Calls [onChange] on the main thread after any value changes, until called again with null. */
     fun observe(onChange: (() -> Unit)?) {
         listener?.let(prefs::unregisterOnSharedPreferenceChangeListener)
         listener = onChange?.let { SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> it() } }
         listener?.let(prefs::registerOnSharedPreferenceChangeListener)
+    }
+
+    private companion object {
+        const val MUTED_BY_US = "muted_by_us"
     }
 }

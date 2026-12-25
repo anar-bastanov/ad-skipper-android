@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity() {
         // because Android can open this screen a second time from the page of the service.
         with(binding) {
             bind(skipAds, Option.SKIP_ADS, R.string.skip_ads, R.string.skip_ads_summary)
+            bind(muteAds, Option.MUTE_ADS, R.string.mute_ads, R.string.mute_ads_summary)
         }
         settings.observe(::showStatus)
         showStatus()

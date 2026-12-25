@@ -14,6 +14,7 @@ interface AppScreen {
 /** Decides what to do about the ads on screen. Knows nothing about Android, so it can be tested alone. */
 class AdHandler(
     private val isEnabled: (Option) -> Boolean,
+    private val muter: AdMuter,
     private val count: (Counter) -> Unit,
 ) {
     private var skipPressed = false
@@ -21,10 +22,12 @@ class AdHandler(
     /**
      * Acts on everything that [screens] show right now.
      *
-     * Returns true while a skip button is left to wait for. The caller must then call this again
-     * soon, even if the apps report no change.
+     * Returns true while something is left to wait for, such as the end of an ad. The caller must
+     * then call this again soon, even if the apps report no change. That is also what ends the
+     * silence if an app disappears in the middle of an ad, or if Android refused to end it before.
      */
     fun handle(screens: List<AppScreen>): Boolean {
+        val adPlaying = screens.any { it.showsAny(it.app.adMarkers) }
         val skippable = screens.any { it.showsAny(it.app.skipButtons) }
 
         // A press only counts once the button is gone, since the app is free to ignore it.
@@ -33,7 +36,11 @@ class AdHandler(
             screens.any { it.pressAny(it.app.skipButtons) }
         skipPressed = skippable && (skipPressed || pressed)
 
-        return skippable
+        // Sound returns with the first press already, so that the video never starts silent. It then
+        // stays on while the button goes away, even if the app refuses to be pressed again.
+        if (adPlaying && !skipPressed && isEnabled(Option.MUTE_ADS)) muter.mute() else muter.unmute()
+
+        return adPlaying || skippable || muter.isMuting
     }
 
     private fun AppScreen.showsAny(names: List<String>) = names.any { textOf(it) != null }

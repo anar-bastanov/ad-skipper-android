@@ -12,6 +12,9 @@ enum class TargetApp(
 
     /** Buttons that end the current ad. They only become visible once the ad may be skipped. */
     val skipButtons: List<String>,
+
+    /** Labels that stay visible for as long as an ad is playing. */
+    val adMarkers: List<String>,
 ) {
     YOUTUBE(
         packageName = "com.google.android.youtube",
@@ -21,5 +24,6 @@ enum class TargetApp(
             "modern_miniplayer_skip_ad_button",
             "modern_miniplayer_icon_only_skip_ad_button",
         ),
+        adMarkers = listOf("ad_progress_text", "modern_miniplayer_ad_badge"),
     ),
 }

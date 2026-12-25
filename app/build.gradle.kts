@@ -43,6 +43,13 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
+
+    lint {
+        warningsAsErrors = true
+
+        // Newer versions of the build tools need a newer Android Studio, so upgrades are done by hand.
+        disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "OldTargetApi")
+    }
 }
 
 dependencies {

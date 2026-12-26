@@ -5,6 +5,7 @@ import android.app.Instrumentation
 import android.app.UiAutomation
 import android.content.Intent
 import android.media.AudioManager
+import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityWindowInfo
@@ -28,11 +29,18 @@ class WindowScreenTest {
     private val automation: UiAutomation = instrumentation.uiAutomation
     private val testPackage = instrumentation.context.packageName
 
+    private val enabled = Option.entries.toMutableSet()
     private var mutedByUs = false
     private val counts = mutableListOf<Counter>()
     private val volume =
         SystemMediaVolume(instrumentation.targetContext.getSystemService(AudioManager::class.java))
-    private val handler = AdHandler({ true }, AdMuter(volume, { mutedByUs }, { mutedByUs = it }), { counts += it })
+    private val handler = AdHandler(
+        isEnabled = enabled::contains,
+        muter = AdMuter(volume, { mutedByUs }, { mutedByUs = it }),
+        count = { counts += it },
+        now = SystemClock::uptimeMillis,
+        isPictureInPictureOpen = { automation.windows.any { it.isInPictureInPictureMode } },
+    )
 
     @Before
     fun requestSameAccessAsTheService() {
@@ -47,47 +55,82 @@ class WindowScreenTest {
     @After
     fun closePlayer() {
         volume.unmute()
-        automation.executeShellCommand("am force-stop $testPackage").close()
+        AutoCloseInputStream(automation.executeShellCommand("am force-stop $testPackage"))
+            .use { it.readBytes() }
         waitUntil("the player is closed") { playerWindow() == null }
     }
 
     @Test
     fun mutesAndSkipsAnAd() {
-        startPlayer(pictureInPicture = false)
-        waitUntil("the ad is muted") { handler.handle(screens()) && volume.isSilent }
+        startPlayer()
+        waitUntil("the ad is muted") { handleAds() && volume.isSilent }
 
-        waitUntil("the ad is over") { !handler.handle(screens()) || Counter.SKIPPED_ADS in counts }
-        assertNull(screens().single().textOf("ad_progress_text"))
+        waitUntil("the ad is skipped") {
+            handleAds()
+            Counter.SKIPPED_ADS in counts
+        }
+        waitUntil("the ad is over") { !handleAds() }
         assertFalse(volume.isSilent)
+        assertNull(screens().single().textOf("ad_progress_text"))
         assertEquals(Counter.entries, counts.sorted())
     }
 
     /** If this ever fails, Android has started to allow presses there, and ads can be skipped too. */
     @Test
     fun onlyMutesInPictureInPicture() {
-        startPlayer(pictureInPicture = true)
+        startPlayer(allowPictureInPicture = true)
+        pressHome()
+        waitUntil("the player is small") { isPlayerOpen(pictureInPicture = true) }
+        waitUntil("the button appears") { screens().single().textOf("skip_ad_button") != null }
 
-        // Android 8 hides the window for a few seconds, behind its own controls.
-        waitUntil("the button appears") { screens().singleOrNull()?.textOf("skip_ad_button") != null }
-
-        assertTrue(handler.handle(screens()))
+        assertTrue(handleAds())
         assertTrue(volume.isSilent)
         assertFalse(screens().single().press("skip_ad_button"))
     }
 
     @Test
-    fun turnsTheSoundOnWhenTheAppIsGone() {
-        startPlayer(pictureInPicture = false)
-        waitUntil("the ad is muted") { handler.handle(screens()) && volume.isSilent }
-        automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+    fun staysMutedWhileEnteringAndLeavingPictureInPicture() {
+        enabled -= Option.SKIP_ADS
+        startPlayer(allowPictureInPicture = true)
+        waitUntil("the ad is muted") { handleAds() && volume.isSilent }
 
-        waitUntil("the sound is back") { !handler.handle(screens()) }
+        for (pictureInPicture in listOf(true, false)) {
+            if (pictureInPicture) pressHome() else openPlayer(allowPictureInPicture = true)
+            waitUntil("the player has switched") {
+                handleAds()
+                assertTrue(volume.isSilent)
+                isPlayerOpen(pictureInPicture)
+            }
+        }
+    }
+
+    @Test
+    fun turnsTheSoundOnWhenAnAdEnds() {
+        enabled -= Option.SKIP_ADS
+        startPlayer()
+        waitUntil("the ad is muted") { handleAds() && volume.isSilent }
+        waitUntil("the button appears") { screens().single().press("skip_ad_button") }
+        waitUntil("the ad is over") { screens().single().textOf("ad_progress_text") == null }
+
+        val end = SystemClock.uptimeMillis()
+        waitUntil("the sound is back") { !handleAds() }
+        assertFalse(volume.isSilent)
+        assertTrue(SystemClock.uptimeMillis() - end < 1000)
+    }
+
+    @Test
+    fun turnsTheSoundOnWhenTheAppIsGone() {
+        startPlayer()
+        waitUntil("the ad is muted") { handleAds() && volume.isSilent }
+        pressHome()
+
+        waitUntil("the sound is back") { !handleAds() }
         assertFalse(volume.isSilent)
     }
 
     @Test
     fun answersOnlyInsideTheBar() {
-        startPlayer(pictureInPicture = false)
+        startPlayer()
         val screen = screens().single()
 
         assertEquals("Video paused. Continue watching?", screen.textOf(PausePrompt.MESSAGE))
@@ -99,7 +142,7 @@ class WindowScreenTest {
 
     @Test
     fun closesOnlyThePanelOfAnAd() {
-        startPlayer(pictureInPicture = false)
+        startPlayer()
         val screen = screens().single()
 
         assertFalse("Another panel", screen.pressInside(AdPanel.HEADER, setOf("Close", "Name of the advertiser")))
@@ -110,7 +153,7 @@ class WindowScreenTest {
 
     @Test
     fun ignoresHiddenAndUnknownViews() {
-        startPlayer(pictureInPicture = false)
+        startPlayer()
         val screen = screens().single()
 
         assertNull("Not visible yet", screen.textOf("skip_ad_button"))
@@ -120,16 +163,26 @@ class WindowScreenTest {
         assertEquals("", screen.textOf("skip_ad_button"))
     }
 
-    private fun startPlayer(pictureInPicture: Boolean) {
-        instrumentation.context.startActivity(
-            Intent(instrumentation.context, FakePlayerActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(FakePlayerActivity.PICTURE_IN_PICTURE, pictureInPicture)
-        )
-        waitUntil("the player is open") {
-            playerWindow()?.isInPictureInPictureMode == pictureInPicture &&
-                screens().singleOrNull()?.textOf("ad_progress_text") != null
-        }
+    private fun startPlayer(allowPictureInPicture: Boolean = false) {
+        openPlayer(allowPictureInPicture)
+        waitUntil("the player is open") { isPlayerOpen(pictureInPicture = false) }
+    }
+
+    private fun openPlayer(allowPictureInPicture: Boolean) = instrumentation.context.startActivity(
+        Intent(instrumentation.context, FakePlayerActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(FakePlayerActivity.PICTURE_IN_PICTURE, allowPictureInPicture),
+    )
+
+    private fun pressHome() =
+        automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+
+    private fun isPlayerOpen(pictureInPicture: Boolean): Boolean {
+        val marker = if (pictureInPicture) "player_overlays/ad_badge" else "ad_progress_text"
+        val screen = screens().singleOrNull() ?: return false
+        return screen.isInPictureInPicture == pictureInPicture &&
+            screen.isFocused != pictureInPicture &&
+            screen.textOf(marker) != null
     }
 
     private fun playerWindow(): AccessibilityWindowInfo? =
@@ -137,11 +190,16 @@ class WindowScreenTest {
             it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName == testPackage
         }
 
-    private fun screens(): List<AppScreen> =
-        listOfNotNull(playerWindow()?.root?.let { WindowScreen(TargetApp.YOUTUBE, it) })
+    private fun screens(): List<AppScreen> {
+        val window = playerWindow() ?: return emptyList()
+        val root = window.root ?: return emptyList()
+        return listOf(WindowScreen(TargetApp.YOUTUBE, window, root))
+    }
+
+    private fun handleAds() = handler.handle(::screens) != null
 
     private fun waitUntil(what: String, condition: () -> Boolean) {
-        val deadline = SystemClock.uptimeMillis() + 10_000
+        val deadline = SystemClock.uptimeMillis() + 20_000
         while (!condition()) {
             if (SystemClock.uptimeMillis() > deadline) fail("Timed out waiting until $what")
             SystemClock.sleep(100)

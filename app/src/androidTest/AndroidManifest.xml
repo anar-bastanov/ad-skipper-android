@@ -6,6 +6,7 @@
             android:name="com.anarbastanov.adskipper.FakePlayerActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="true"
+            android:launchMode="singleTop"
             android:supportsPictureInPicture="true" />
     </application>
 

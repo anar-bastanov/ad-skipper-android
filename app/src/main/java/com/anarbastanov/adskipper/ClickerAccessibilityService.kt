@@ -37,7 +37,13 @@ class ClickerAccessibilityService : AccessibilityService() {
             isMutedByUs = settings::mutedByUs,
             setMutedByUs = { settings.mutedByUs = it },
         )
-        adHandler = AdHandler(settings::get, muter, settings::count)
+        adHandler = AdHandler(
+            isEnabled = settings::get,
+            muter = muter,
+            count = settings::count,
+            now = SystemClock::uptimeMillis,
+            isPictureInPictureOpen = { windows.any { it.isInPictureInPictureMode } },
+        )
     }
 
     override fun onServiceConnected() {
@@ -68,7 +74,7 @@ class ClickerAccessibilityService : AccessibilityService() {
         nextScanAt = NOT_SCHEDULED
         lastScanAt = SystemClock.uptimeMillis()
 
-        if (adHandler.handle(visibleScreens())) scheduleScan(AD_RECHECK_MS)
+        adHandler.handle(::visibleScreens)?.let(::scheduleScan)
     }
 
     /** All windows of the enabled apps, including split screen, dialogs and picture-in-picture. */
@@ -77,7 +83,7 @@ class ClickerAccessibilityService : AccessibilityService() {
         return windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { window ->
             val root = window.root ?: return@mapNotNull null
             val app = apps.find { it.packageName.contentEquals(root.packageName) }
-            app?.let { WindowScreen(it, root) }
+            app?.let { WindowScreen(it, window, root) }
         }
     }
 
@@ -96,7 +102,6 @@ class ClickerAccessibilityService : AccessibilityService() {
         private const val NOT_SCHEDULED = Long.MAX_VALUE
         private const val EVENT_DELAY_MS = 50L
         private const val MIN_SCAN_INTERVAL_MS = 250L
-        private const val AD_RECHECK_MS = 1000L
 
         private var instance: ClickerAccessibilityService? = null
         private val running = MutableLiveData(false)

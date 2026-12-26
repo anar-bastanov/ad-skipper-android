@@ -1,6 +1,7 @@
 package com.anarbastanov.adskipper
 
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 
 /**
  * An [AppScreen] on top of a real window, given by its [root] node.
@@ -10,8 +11,15 @@ import android.view.accessibility.AccessibilityNodeInfo
  */
 class WindowScreen(
     override val app: TargetApp,
+    private val window: AccessibilityWindowInfo,
     private val root: AccessibilityNodeInfo,
 ) : AppScreen {
+
+    override val isFocused: Boolean
+        get() = window.isFocused
+
+    override val isInPictureInPicture: Boolean
+        get() = window.isInPictureInPictureMode
 
     override fun textOf(name: String) = find(name).firstOrNull()?.let { it.text?.toString().orEmpty() }
 

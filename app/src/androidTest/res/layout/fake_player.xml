@@ -12,16 +12,30 @@
     tools:ignore="HardcodedText">
 
     <FrameLayout
-        android:id="@+id/ad_details_container_layout"
+        android:id="@+id/player_overlays"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:importantForAccessibility="no">
 
-        <TextView
-            android:id="@+id/ad_progress_text"
+        <FrameLayout
+            android:id="@+id/ad_details_container_layout"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Sponsored" />
+            android:importantForAccessibility="no">
+
+            <TextView
+                android:id="@+id/ad_progress_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Sponsored" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/ad_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Sponsored"
+            android:visibility="gone" />
     </FrameLayout>
 
     <FrameLayout

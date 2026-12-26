@@ -17,6 +17,9 @@ enum class TargetApp(
     /** Labels that stay visible for as long as an ad is playing. */
     val adMarkers: List<String>,
 
+    /** Labels that take their place in picture-in-picture. */
+    val pictureInPictureAdMarkers: List<String> = emptyList(),
+
     /** Buttons that close what an ad leaves behind on top of the video. */
     val bannerCloseButtons: List<String> = emptyList(),
 
@@ -33,6 +36,10 @@ enum class TargetApp(
             "modern_miniplayer_icon_only_skip_ad_button",
         ),
         adMarkers = listOf("ad_details_container_layout", "modern_miniplayer_ad_badge"),
+        pictureInPictureAdMarkers = listOf(
+            "player_overlays/ad_badge",
+            "player_overlays/ad_attribution",
+        ),
         bannerCloseButtons = listOf("leave_behind_close_button"),
         promoDismissButtons = listOf("mealbar_dismiss_button"),
     ),

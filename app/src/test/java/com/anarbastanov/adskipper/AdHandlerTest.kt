@@ -14,62 +14,77 @@ class AdHandlerTest {
     private var mutedByUs = false
     private val counts = mutableListOf<Counter>()
     private val skippedAds get() = counts.count { it == Counter.SKIPPED_ADS }
+    private var now = 0L
+    private var pictureInPictureOpen = false
 
     private val handler = AdHandler(
         isEnabled = { it in enabled },
         muter = AdMuter(volume, { mutedByUs }, { mutedByUs = it }),
         count = { counts += it },
+        now = { now },
+        isPictureInPictureOpen = { pictureInPictureOpen },
     )
 
     private val ad = arrayOf("ad_details_container_layout" to "")
+    private val smallAd = arrayOf("player_overlays/ad_badge" to "Sponsored")
     private val skippableAd = arrayOf(*ad, "skip_ad_button" to "")
 
     @Test
     fun `leaves a normal video alone`() {
         val screen = FakeScreen(YOUTUBE, "watch_player" to "", "snackbar/message" to "Added to Watch later", "snackbar/action" to "Change")
 
-        assertFalse(handler.handle(listOf(screen)))
+        assertFalse(handle(listOf(screen)))
         assertEquals(emptyList<String>(), screen.pressed)
         assertFalse(volume.isSilent)
     }
 
     @Test
     fun `mutes an ad and keeps checking until it is over`() {
-        assertTrue(handler.handle(listOf(FakeScreen(YOUTUBE, *ad))))
+        assertTrue(handle(listOf(FakeScreen(YOUTUBE, *ad))))
         assertTrue(volume.isSilent)
 
-        assertFalse(handler.handle(listOf(FakeScreen(YOUTUBE))))
+        assertTrue(handle(listOf(FakeScreen(YOUTUBE))))
+        now += 100
+        assertFalse(handle(listOf(FakeScreen(YOUTUBE))))
         assertFalse(volume.isSilent)
     }
 
     @Test
     fun `presses skip and turns the sound back on right away`() {
         val screen = FakeScreen(YOUTUBE, *skippableAd)
-        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
 
-        assertTrue(handler.handle(listOf(screen)))
+        assertTrue(handle(listOf(screen)))
         assertEquals(listOf("skip_ad_button"), screen.pressed)
         assertFalse(volume.isSilent)
     }
 
     @Test
+    fun `looks again sooner while it is unclear whether an ad is over`() {
+        val playing = handler.handle { listOf(FakeScreen(YOUTUBE, *ad)) }!!
+        val unclear = handler.handle { listOf(FakeScreen(YOUTUBE)) }!!
+
+        assertTrue(unclear < playing)
+    }
+
+    @Test
     fun `counts an ad once, and only when the button is gone`() {
-        repeat(3) { handler.handle(listOf(FakeScreen(YOUTUBE, *skippableAd))) }
+        repeat(3) { handle(listOf(FakeScreen(YOUTUBE, *skippableAd))) }
         assertEquals(0, skippedAds)
 
-        repeat(3) { handler.handle(listOf(FakeScreen(YOUTUBE))) }
+        repeat(3) { handle(listOf(FakeScreen(YOUTUBE))) }
         assertEquals(1, skippedAds)
     }
 
     @Test
     fun `leaves a button that appears during a scan to the next scan`() {
         val screen = FakeScreen(YOUTUBE, *skippableAd).apply { notSeenYet = "skip_ad_button" }
-        handler.handle(listOf(screen))
+        handle(listOf(screen))
         assertEquals(emptyList<String>(), screen.pressed)
 
         screen.notSeenYet = null
-        handler.handle(listOf(screen))
-        handler.handle(listOf(FakeScreen(YOUTUBE)))
+        handle(listOf(screen))
+        handle(listOf(FakeScreen(YOUTUBE)))
         assertEquals(1, skippedAds)
     }
 
@@ -77,8 +92,8 @@ class AdHandlerTest {
     fun `does not count an ad that the user skipped`() {
         enabled -= Option.SKIP_ADS
         val screen = FakeScreen(YOUTUBE, *skippableAd)
-        handler.handle(listOf(screen))
-        handler.handle(listOf(FakeScreen(YOUTUBE)))
+        handle(listOf(screen))
+        handle(listOf(FakeScreen(YOUTUBE)))
 
         assertEquals(emptyList<String>(), screen.pressed)
         assertEquals(0, skippedAds)
@@ -87,7 +102,7 @@ class AdHandlerTest {
     @Test
     fun `tries again when the press has no effect`() {
         val screen = FakeScreen(YOUTUBE, *skippableAd).apply { reacts = false }
-        repeat(2) { assertTrue(handler.handle(listOf(screen))) }
+        repeat(2) { assertTrue(handle(listOf(screen))) }
 
         assertEquals(listOf("skip_ad_button", "skip_ad_button"), screen.pressed)
         assertTrue(volume.isSilent)
@@ -96,60 +111,213 @@ class AdHandlerTest {
 
     @Test
     fun `keeps the sound on when only the first press is accepted`() {
-        handler.handle(listOf(FakeScreen(YOUTUBE, *skippableAd)))
+        handle(listOf(FakeScreen(YOUTUBE, *skippableAd)))
         repeat(2) {
-            handler.handle(listOf(FakeScreen(YOUTUBE, *skippableAd).apply { reacts = false }))
+            handle(listOf(FakeScreen(YOUTUBE, *skippableAd).apply { reacts = false }))
             assertFalse(volume.isSilent)
         }
 
-        handler.handle(listOf(FakeScreen(YOUTUBE)))
-        assertEquals(1, skippedAds)
-    }
-
-    @Test
-    fun `mutes the second ad after skipping the first`() {
-        handler.handle(listOf(FakeScreen(YOUTUBE, *skippableAd)))
-        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
-
-        assertTrue(volume.isSilent)
+        handle(listOf(FakeScreen(YOUTUBE)))
         assertEquals(1, skippedAds)
     }
 
     @Test
     fun `turns the sound back on when the app disappears`() {
-        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
-
-        assertFalse(handler.handle(emptyList()))
-        assertFalse(volume.isSilent)
-    }
-
-    @Test
-    fun `mutes an ad in the full player and in the miniplayer`() {
-        for (marker in YOUTUBE.adMarkers) {
-            handler.handle(listOf(FakeScreen(YOUTUBE, marker to "")))
+        val music = FakeScreen(YOUTUBE_MUSIC)
+        for (screens in listOf(emptyList(), listOf(music))) {
+            handle(listOf(FakeScreen(YOUTUBE, *ad)))
+            assertTrue(handle(screens))
             assertTrue(volume.isSilent)
 
-            handler.handle(listOf(FakeScreen(YOUTUBE)))
+            now += 2000
+            assertFalse(handle(screens))
             assertFalse(volume.isSilent)
         }
     }
 
     @Test
+    fun `mutes an ad in the full player and in the miniplayer`() {
+        for (marker in YOUTUBE.adMarkers) {
+            handle(listOf(FakeScreen(YOUTUBE, marker to "")))
+            assertTrue(volume.isSilent)
+
+            handle(listOf(FakeScreen(YOUTUBE)))
+            now += 100
+            handle(listOf(FakeScreen(YOUTUBE)))
+            assertFalse(volume.isSilent)
+        }
+    }
+
+    @Test
+    fun `mutes an ad in picture-in-picture`() {
+        for (marker in YOUTUBE.pictureInPictureAdMarkers) {
+            handle(listOf(smallScreen(marker to "")))
+            assertTrue(volume.isSilent)
+
+            handle(listOf(smallScreen()))
+            now += 2000
+            handle(listOf(smallScreen()))
+            assertFalse(volume.isSilent)
+        }
+    }
+
+    @Test
+    fun `ignores the picture-in-picture markers in other windows`() {
+        for (marker in YOUTUBE.pictureInPictureAdMarkers) {
+            assertFalse(handle(listOf(FakeScreen(YOUTUBE, marker to ""))))
+            assertFalse(volume.isSilent)
+        }
+    }
+
+    @Test
+    fun `stays muted while an ad enters picture-in-picture`() {
+        assertStaysMuted(
+            FakeScreen(YOUTUBE, *ad),
+            unfocusedScreen(*ad),
+            unfocusedScreen(),
+            null,
+            smallScreen(*ad),
+            smallScreen(),
+            smallScreen(*smallAd),
+        )
+    }
+
+    @Test
+    fun `stays muted when the lost focus is reported late`() {
+        assertStaysMuted(
+            FakeScreen(YOUTUBE, *ad),
+            FakeScreen(YOUTUBE),
+            smallScreen(),
+            smallScreen(*smallAd),
+            pause = 40,
+        )
+    }
+
+    @Test
+    fun `stays muted while an ad leaves picture-in-picture`() {
+        assertStaysMuted(
+            smallScreen(*smallAd),
+            null,
+            FakeScreen(YOUTUBE),
+            FakeScreen(YOUTUBE, *ad),
+        )
+    }
+
+    @Test
+    fun `stays muted when the user returns before the small window is seen`() {
+        assertStaysMuted(
+            FakeScreen(YOUTUBE, *ad),
+            null,
+            FakeScreen(YOUTUBE),
+            FakeScreen(YOUTUBE, *ad),
+        )
+    }
+
+    @Test
+    fun `stays muted while the system covers the small window`() {
+        handle(listOf(smallScreen(*smallAd)))
+        for (open in listOf(true, false)) {
+            pictureInPictureOpen = open
+            assertStaysMuted(null)
+        }
+
+        assertStaysMuted(smallScreen(), smallScreen(*smallAd))
+    }
+
+    @Test
+    fun `turns the sound back on when another window stays in picture-in-picture`() {
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        pictureInPictureOpen = true
+        assertTrue(handle(emptyList()))
+        now += 9_999
+        assertTrue(handle(emptyList()))
+        now += 1
+
+        assertFalse(handle(emptyList()))
+        assertFalse(volume.isSilent)
+    }
+
+    @Test
+    fun `stays muted when the app freezes while an ad enters picture-in-picture`() {
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        now += 5000
+
+        assertTrue(handle(listOf(smallScreen())))
+        assertTrue(volume.isSilent)
+    }
+
+    @Test
+    fun `stays muted when a busy app delays the answers`() {
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        repeat(3) {
+            handler.handle {
+                now += 5000
+                listOf(smallScreen())
+            }
+            assertTrue(volume.isSilent)
+        }
+    }
+
+    @Test
+    fun `turns the sound back on when an ad ends while it enters picture-in-picture`() {
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        assertTrue(handle(listOf(smallScreen())))
+        now += 2000
+
+        assertFalse(handle(listOf(smallScreen())))
+        assertFalse(volume.isSilent)
+    }
+
+    @Test
+    fun `turns the sound back on when an ad ends in a window without focus`() {
+        handle(listOf(unfocusedScreen(*ad)))
+        assertTrue(handle(listOf(unfocusedScreen())))
+        now += 2000
+
+        assertFalse(handle(listOf(unfocusedScreen())))
+        assertFalse(volume.isSilent)
+    }
+
+    @Test
+    fun `leaves the sound on after an override when an ad enters picture-in-picture`() {
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        volume.isMuted = false
+        handle(emptyList())
+        handle(listOf(smallScreen(*smallAd)))
+
+        assertFalse(volume.isSilent)
+    }
+
+    @Test
+    fun `mutes the next ad in picture-in-picture after an override`() {
+        handle(listOf(smallScreen(*smallAd)))
+        volume.isMuted = false
+        assertTrue(handle(listOf(smallScreen())))
+        now += 2000
+        assertFalse(handle(listOf(smallScreen())))
+
+        handle(listOf(smallScreen(*smallAd)))
+        assertTrue(volume.isSilent)
+    }
+
+    @Test
     fun `keeps checking until the sound is really back`() {
-        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        handle(listOf(FakeScreen(YOUTUBE)))
+        now += 100
         volume.refusesToUnmute = true
-        assertTrue(handler.handle(emptyList()))
+        assertTrue(handle(listOf(FakeScreen(YOUTUBE))))
 
         volume.refusesToUnmute = false
-        assertFalse(handler.handle(emptyList()))
+        assertFalse(handle(listOf(FakeScreen(YOUTUBE))))
         assertFalse(volume.isSilent)
     }
 
     @Test
     fun `turns the sound back on when muting is switched off`() {
-        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
         enabled -= Option.MUTE_ADS
-        handler.handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
 
         assertFalse(volume.isSilent)
     }
@@ -163,7 +331,7 @@ class AdHandlerTest {
         )
         for (button in buttons) {
             val screen = FakeScreen(YOUTUBE, "modern_miniplayer_ad_badge" to "Ad", button to "")
-            handler.handle(listOf(screen))
+            handle(listOf(screen))
 
             assertEquals(listOf(button), screen.pressed)
         }
@@ -172,7 +340,7 @@ class AdHandlerTest {
     @Test
     fun `handles windows of both apps at once`() {
         val music = FakeScreen(YOUTUBE_MUSIC, *skippableAd)
-        handler.handle(listOf(FakeScreen(YOUTUBE), music))
+        handle(listOf(FakeScreen(YOUTUBE), music))
 
         assertEquals(listOf("skip_ad_button"), music.pressed)
     }
@@ -180,7 +348,7 @@ class AdHandlerTest {
     @Test
     fun `closes leftover banners and promotions`() {
         val screen = FakeScreen(YOUTUBE, "leave_behind_close_button" to "", "mealbar_dismiss_button" to "No thanks")
-        handler.handle(listOf(screen))
+        handle(listOf(screen))
 
         assertEquals(listOf("leave_behind_close_button", "mealbar_dismiss_button"), screen.pressed)
     }
@@ -189,7 +357,7 @@ class AdHandlerTest {
     fun `closes the panel of an ad, but no other panel`() {
         val adPanel = FakeScreen(YOUTUBE, *ad, "engagement_panel/panel_header" to "Close ad panel")
         val comments = FakeScreen(YOUTUBE, *ad, "engagement_panel/panel_header" to "Close")
-        handler.handle(listOf(adPanel, comments))
+        handle(listOf(adPanel, comments))
 
         assertEquals(listOf("engagement_panel/panel_header"), adPanel.pressed)
         assertEquals(emptyList<String>(), comments.pressed)
@@ -200,7 +368,7 @@ class AdHandlerTest {
         for (question in PausePrompt.questions) {
             val screen = FakeScreen(YOUTUBE, "snackbar/message" to question, "snackbar/action" to "Yes")
 
-            assertTrue(handler.handle(listOf(screen)))
+            assertTrue(handle(listOf(screen)))
             assertEquals(listOf("snackbar/action"), screen.pressed)
         }
     }
@@ -218,14 +386,14 @@ class AdHandlerTest {
             "snackbar/message" to PausePrompt.questions.first(),
             "snackbar/action" to "Yes",
         )
-        repeat(3) { handler.handle(listOf(banner)) }
+        repeat(3) { handle(listOf(banner)) }
         assertEquals(emptyList<Counter>(), counts)
 
-        repeat(3) { handler.handle(listOf(promo)) }
+        repeat(3) { handle(listOf(promo)) }
         assertEquals(List(2) { Counter.CLOSED_BANNERS }, counts)
 
-        repeat(3) { handler.handle(listOf(prompt)) }
-        repeat(3) { handler.handle(listOf(FakeScreen(YOUTUBE))) }
+        repeat(3) { handle(listOf(prompt)) }
+        repeat(3) { handle(listOf(FakeScreen(YOUTUBE))) }
         assertEquals(List(3) { Counter.CLOSED_BANNERS } + Counter.RESUMED_VIDEOS, counts)
     }
 
@@ -238,8 +406,8 @@ class AdHandlerTest {
             "snackbar/message" to PausePrompt.questions.first(),
             "snackbar/action" to "Yes",
         )
-        handler.handle(listOf(screen.apply { reacts = false }))
-        handler.handle(listOf(FakeScreen(YOUTUBE)))
+        handle(listOf(screen.apply { reacts = false }))
+        handle(listOf(FakeScreen(YOUTUBE)))
 
         assertEquals(emptyList<Counter>(), counts)
     }
@@ -248,7 +416,7 @@ class AdHandlerTest {
     fun `answers only the window that asks`() {
         val asking = FakeScreen(YOUTUBE, "snackbar/message" to PausePrompt.questions.first(), "snackbar/action" to "Yes")
         val other = FakeScreen(YOUTUBE_MUSIC, "snackbar/message" to "Song removed", "snackbar/action" to "Undo")
-        handler.handle(listOf(asking, other))
+        handle(listOf(asking, other))
 
         assertEquals(emptyList<String>(), other.pressed)
     }
@@ -265,16 +433,38 @@ class AdHandlerTest {
             "snackbar/message" to PausePrompt.questions.first(),
             "snackbar/action" to "Yes",
         )
-        handler.handle(listOf(screen))
+        handle(listOf(screen))
 
         assertEquals(emptyList<String>(), screen.pressed)
         assertFalse(volume.isSilent)
     }
+
+    /** Returns whether the handler wants to be called again. */
+    private fun handle(screens: List<AppScreen>) = handler.handle { screens } != null
+
+    /** Shows the screens one after the other, where null means that there is no window. */
+    private fun assertStaysMuted(vararg screens: AppScreen?, pause: Long = 1500) {
+        for (screen in screens) {
+            repeat(2) {
+                assertTrue(handle(listOfNotNull(screen)))
+                assertTrue(volume.isSilent)
+                now += pause
+            }
+        }
+    }
+
+    private fun smallScreen(vararg views: Pair<String, String>) =
+        unfocusedScreen(*views).apply { isInPictureInPicture = true }
+
+    private fun unfocusedScreen(vararg views: Pair<String, String>) =
+        FakeScreen(YOUTUBE, *views).apply { isFocused = false }
 }
 
 private class FakeScreen(override val app: TargetApp, vararg views: Pair<String, String>) : AppScreen {
     private val views = views.toMap()
     val pressed = mutableListOf<String>()
+    override var isFocused = true
+    override var isInPictureInPicture = false
     var reacts = true
     var notSeenYet: String? = null
 

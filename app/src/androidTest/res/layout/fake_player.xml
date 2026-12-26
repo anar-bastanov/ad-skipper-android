@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Uses the same view names as the YouTube player. The skip button is there from the start, but invisible.
-  Like in YouTube, some views are marked as not important for accessibility and still have to work.
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"

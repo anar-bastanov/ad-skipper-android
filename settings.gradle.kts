@@ -21,4 +21,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "Ad Skipper"
 include(":app")
- 

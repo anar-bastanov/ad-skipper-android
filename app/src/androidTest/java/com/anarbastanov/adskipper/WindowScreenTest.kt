@@ -21,7 +21,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Runs [AdHandler] on real windows of another process, the way the service does. */
 @RunWith(AndroidJUnit4::class)
 class WindowScreenTest {
 
@@ -74,7 +73,6 @@ class WindowScreenTest {
         assertEquals(Counter.entries, counts.sorted())
     }
 
-    /** If this ever fails, Android has started to allow presses there, and ads can be skipped too. */
     @Test
     fun onlyMutesInPictureInPicture() {
         startPlayer(allowPictureInPicture = true)
@@ -144,7 +142,8 @@ class WindowScreenTest {
         startPlayer()
         val screen = screens().single()
 
-        assertFalse("Another panel", screen.pressInside(AdPanel.HEADER, setOf("Close", "Name of the advertiser")))
+        val otherLabels = setOf("Close", "Name of the advertiser")
+        assertFalse(screen.pressInside(AdPanel.HEADER, otherLabels))
         assertTrue(screen.pressInside(AdPanel.HEADER, AdPanel.closeLabels))
         waitUntil("the panel is closed") { screen.textOf(AdPanel.HEADER) == null }
         assertEquals("The player is still open", "Sponsored", screen.textOf("ad_progress_text"))
@@ -184,10 +183,9 @@ class WindowScreenTest {
             screen.textOf(marker) != null
     }
 
-    private fun playerWindow(): AccessibilityWindowInfo? =
-        automation.windows.find {
-            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName == testPackage
-        }
+    private fun playerWindow(): AccessibilityWindowInfo? = automation.windows
+        .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        .find { it.root?.packageName == testPackage }
 
     private fun screens(): List<AppScreen> {
         val window = playerWindow() ?: return emptyList()

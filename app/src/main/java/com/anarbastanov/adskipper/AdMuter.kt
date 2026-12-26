@@ -1,54 +1,57 @@
 package com.anarbastanov.adskipper
 
-/** The media volume of the device. */
 interface MediaVolume {
-    /** Whether nothing can be heard, because the volume is either muted or zero. */
-    val isSilent: Boolean
     val isMuted: Boolean
+
+    /** Whether nothing can be heard, be it muted or turned down to zero. */
+    val isSilent: Boolean
+
     fun mute()
+
     fun unmute()
 }
 
 /**
- * Silences the media volume during ads, and only ever undoes its own silence.
+ * Mutes ads without ever undoing a mute that the user set.
  *
- * Android has no way to mute a single app, and keeps the volume muted even after the app that muted
- * it is gone. The fact that it was us is therefore saved before muting, so that [restore] can clean
- * up if the process dies in the middle of an ad.
+ * A mute outlives the process that set it, so [isMutedByUs] has to be stored persistently.
  */
 class AdMuter(
     private val volume: MediaVolume,
     private val isMutedByUs: () -> Boolean,
     private val setMutedByUs: (Boolean) -> Unit,
 ) {
-    private var handledThisAd = false
+    private var adHandled = false
 
-    /** Whether the silence is ours. Stays true after [unmute] if Android refused it. */
-    val isMuting: Boolean get() = isMutedByUs()
+    val isMuting: Boolean
+        get() = isMutedByUs()
 
+    /** Mutes the current ad, unless the user has turned its sound back on. */
     fun mute() {
-        // Muting only once, not on every call, leaves the user in charge if they turn the sound back on.
-        if (handledThisAd) {
+        if (adHandled) {
             if (isMutedByUs() && !volume.isSilent) setMutedByUs(false)
             return
         }
-        handledThisAd = true
 
-        if (volume.isSilent) return
-        setMutedByUs(true)
-        volume.mute()
+        adHandled = true
+        if (!volume.isSilent) {
+            setMutedByUs(true)
+            volume.mute()
+        }
     }
 
+    /** Ends the current ad and turns the sound back on. */
     fun unmute() {
-        handledThisAd = false
+        adHandled = false
         restore()
     }
 
+    /** Turns the sound back on if it is still off because of an ad. */
     fun restore() {
         if (!isMutedByUs()) return
-        if (volume.isMuted) volume.unmute()
 
-        // Android 17 ignores the call while the device sleeps. The next call then has to try again.
+        // Android 17 ignores this while the device sleeps, in which case it has to be repeated.
+        if (volume.isMuted) volume.unmute()
         if (!volume.isMuted) setMutedByUs(false)
     }
 }

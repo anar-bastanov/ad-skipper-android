@@ -1,6 +1,5 @@
 name: Release
 
-# Pushing a version tag like v1.0.0 tests, builds and signs that version, then publishes it.
 on:
   push:
     tags: ["v*"]
@@ -58,7 +57,6 @@ jobs:
           rm "$KEYSTORE_FILE"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
 
-      # Android only installs an update if it is signed with the same key as the installed version.
       - name: Check that the APK can update earlier releases
         env:
           CERTIFICATE: a641a1b238cda79a85a04af961671cba4b1ba1c832b375968a3f8ff068f562c5

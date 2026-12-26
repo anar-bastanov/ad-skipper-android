@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Invisible. Only gives a group its rounded outline, which clips the rows inside. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <solid android:color="@android:color/transparent" />
     <corners android:radius="@dimen/group_radius" />

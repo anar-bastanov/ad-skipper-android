@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.view.View
 import com.anarbastanov.adskipper.test.R
 
-/** Stands in for YouTube. Shows a skippable ad after a moment, optionally in picture-in-picture. */
 class FakePlayerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,16 +22,16 @@ class FakePlayerActivity : Activity() {
             skip.visibility = View.GONE
             overlays.postDelayed({ overlays.visibility = View.GONE }, 300)
         }
-        snackbar.findViewById<View>(R.id.action).setOnClickListener { snackbar.visibility = View.GONE }
+        snackbar.findViewById<View>(R.id.action).setOnClickListener {
+            snackbar.visibility = View.GONE
+        }
 
-        // The panel of an ad. Its close button has no name in YouTube, only a label.
         val panel = findViewById<View>(R.id.engagement_panel)
         findViewById<View>(R.id.close_panel).run {
             id = View.NO_ID
             setOnClickListener { panel.visibility = View.GONE }
         }
 
-        // Two views may share a name. Only the one inside the bar may be pressed.
         findViewById<View>(R.id.other_action).run {
             id = R.id.action
             setOnClickListener { finish() }

@@ -14,16 +14,14 @@ android {
         minSdk = 27
         targetSdk = 35
 
-        // Follows the name, so that no release can forget to raise it: 1.2.3 becomes 10203.
-        versionName = appVersion
         val (major, minor, patch) = appVersion.split('.').map(String::toInt)
         versionCode = major * 10000 + minor * 100 + patch
+        versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        // Set by the release workflow. Without it, release builds are left unsigned.
         val keystore = providers.environmentVariable("KEYSTORE_FILE").orNull
         if (keystore != null) {
             create("release") {
@@ -39,7 +37,10 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = signingConfigs.findByName("release")
         }
     }
@@ -60,8 +61,6 @@ android {
 
     lint {
         warningsAsErrors = true
-
-        // Newer versions of the build tools need a newer Android Studio, so upgrades are done by hand.
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "OldTargetApi")
     }
 }

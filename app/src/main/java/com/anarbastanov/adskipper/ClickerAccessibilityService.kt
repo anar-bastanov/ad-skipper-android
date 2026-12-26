@@ -12,15 +12,15 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 
 /**
- * Watches the apps in [TargetApp] and lets [AdHandler] act on what they show.
+ * Runs [AdHandler] on the windows of every [TargetApp].
  *
- * Android remembers an enabled service by its class name. Renaming this class would silently turn
- * the service off for everyone who updates.
+ * Android identifies an enabled service by its class name. Renaming this class would turn it off
+ * for everyone who updates.
  */
 class ClickerAccessibilityService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
-    private val scanTask = Runnable { scan() }
+    private val scanTask = Runnable(::scan)
     private var nextScanAt = NOT_SCHEDULED
     private var lastScanAt = 0L
 
@@ -47,27 +47,36 @@ class ClickerAccessibilityService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
-        // The previous process may have died in the middle of an ad.
         muter.restore()
-
-        settings.observe { scheduleScan(0) }
-        scheduleScan(0)
+        settings.observe { scheduleScan(delay = 0) }
+        scheduleScan(delay = 0)
 
         instance = this
         running.value = true
     }
 
-    /** The kind of change tells nothing: Android merges events, and what appeared can get lost in that. */
     override fun onAccessibilityEvent(event: AccessibilityEvent) = scheduleScan(EVENT_DELAY_MS)
 
-    /** Scans after [delay], or sooner if a scan is already due. Never drops the last of many events. */
+    override fun onInterrupt() = Unit
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        settings.observe(null)
+        handler.removeCallbacks(scanTask)
+        muter.restore()
+
+        instance = null
+        running.value = false
+        return super.onUnbind(intent)
+    }
+
     private fun scheduleScan(delay: Long) {
-        val at = maxOf(SystemClock.uptimeMillis() + delay, lastScanAt + MIN_SCAN_INTERVAL_MS)
-        if (at >= nextScanAt) return
+        val earliest = lastScanAt + MIN_SCAN_INTERVAL_MS
+        val scanAt = maxOf(SystemClock.uptimeMillis() + delay, earliest)
+        if (scanAt >= nextScanAt) return
 
         handler.removeCallbacks(scanTask)
-        handler.postAtTime(scanTask, at)
-        nextScanAt = at
+        handler.postAtTime(scanTask, scanAt)
+        nextScanAt = scanAt
     }
 
     private fun scan() {
@@ -77,25 +86,16 @@ class ClickerAccessibilityService : AccessibilityService() {
         adHandler.handle(::visibleScreens)?.let(::scheduleScan)
     }
 
-    /** All windows of the enabled apps, including split screen, dialogs and picture-in-picture. */
     private fun visibleScreens(): List<AppScreen> {
         val apps = TargetApp.entries.filter { settings[it.option] }
-        return windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { window ->
-            val root = window.root ?: return@mapNotNull null
-            val app = apps.find { it.packageName.contentEquals(root.packageName) }
-            app?.let { WindowScreen(it, window, root) }
-        }
-    }
 
-    override fun onInterrupt() = Unit
-
-    override fun onUnbind(intent: Intent?): Boolean {
-        settings.observe(null)
-        handler.removeCallbacks(scanTask)
-        muter.restore()
-        instance = null
-        running.value = false
-        return super.onUnbind(intent)
+        return windows
+            .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+            .mapNotNull { window ->
+                val root = window.root ?: return@mapNotNull null
+                apps.find { it.packageName.contentEquals(root.packageName) }
+                    ?.let { app -> WindowScreen(app, window, root) }
+            }
     }
 
     companion object {
@@ -106,10 +106,9 @@ class ClickerAccessibilityService : AccessibilityService() {
         private var instance: ClickerAccessibilityService? = null
         private val running = MutableLiveData(false)
 
-        /** Whether Android is running the service right now. It shares its process with the UI. */
         val isRunning: LiveData<Boolean> = running
 
-        /** Turns the service off in the system settings too. Only the user can turn it back on. */
+        /** Turns the service off in the system settings, where only the user can turn it back on. */
         fun turnOff() = instance?.disableSelf()
     }
 }

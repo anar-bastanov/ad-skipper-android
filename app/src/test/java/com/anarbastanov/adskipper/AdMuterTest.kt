@@ -98,7 +98,9 @@ class AdMuterTest {
         val crashing = object : MediaVolume {
             override val isSilent = false
             override val isMuted = false
+
             override fun mute() = assertTrue(mutedByUs)
+
             override fun unmute() = Unit
         }
         AdMuter(crashing, { mutedByUs }, { mutedByUs = it }).mute()

@@ -1,24 +1,23 @@
 package com.anarbastanov.adskipper
 
-/** One window of a [TargetApp], reduced to the few things that are done with it. */
+/** A window of a [TargetApp], whose views are addressed by their resource entry names. */
 interface AppScreen {
     val app: TargetApp
     val isFocused: Boolean
     val isInPictureInPicture: Boolean
 
-    /** The text of the visible view called [name], empty if it has none, or null if there is no such view. */
+    /** Returns the text of a visible view, or null if there is no such view. */
     fun textOf(name: String): String?
 
-    /** Presses the visible view called [name]. Returns false if there is none or it did not react. */
+    /** Presses a visible view and returns whether it accepted the press. */
     fun press(name: String): Boolean
 
-    /** Like [press], but for a nameless button inside [name] that screen readers call one of [labels]. */
+    /** Presses a visible view inside [name] whose content description is one of [labels]. */
     fun pressInside(name: String, labels: Set<String>): Boolean
 
     fun showsAny(names: List<String>): Boolean = names.any { textOf(it) != null }
 }
 
-/** Decides what to do about the ads on screen. Knows nothing about Android, so it can be tested alone. */
 class AdHandler(
     private val isEnabled: (Option) -> Boolean,
     private val muter: AdMuter,
@@ -36,11 +35,10 @@ class AdHandler(
     private var finishedAt = now()
 
     /**
-     * Acts on everything that the screens returned by [readScreens] show right now.
+     * Skips, mutes and closes the ads on the screens that [readScreens] returns.
      *
-     * Returns after how many milliseconds the caller must call this again even if the apps report no
-     * change, or null if nothing is left to wait for. That is also what ends the silence if an app
-     * disappears in the middle of an ad, or if Android refused to end it before.
+     * Returns after how many milliseconds this has to be called again even if nothing on the
+     * screens changes, or null if that is not necessary.
      */
     fun handle(readScreens: () -> List<AppScreen>): Long? {
         idleTime += now() - finishedAt
@@ -52,17 +50,8 @@ class AdHandler(
     private fun handle(screens: List<AppScreen>): Long? {
         val skippable = screens.any { it.showsAny(it.app.skipButtons) }
 
-        // A press only counts once the button is gone, since the app is free to ignore it.
-        if (skipPressed && !skippable) {
-            count(Counter.SKIPPED_ADS)
-            skippedUntil = idleTime + LABEL_FADE_MS
-        }
-        val pressed = skippable && isEnabled(Option.SKIP_ADS) &&
-            screens.any { it.pressAny(it.app.skipButtons) }
-        skipPressed = skippable && (skipPressed || pressed)
-        val skipping = skipPressed || idleTime < skippedUntil
+        val skipping = skipAd(screens, skippable)
         val adPlaying = muteAd(screens, skipping)
-
         val asking = findPausePrompts(screens)
         countPresses(closeBanners(screens) + dismissPromos(screens) + keepPlaying(asking))
 
@@ -73,10 +62,20 @@ class AdHandler(
         }
     }
 
-    /**
-     * Sound returns with the first press already, so that the video never starts silent. It then
-     * stays on while the button goes away, even if the app refuses to be pressed again.
-     */
+    private fun skipAd(screens: List<AppScreen>, skippable: Boolean): Boolean {
+        if (skipPressed && !skippable) {
+            count(Counter.SKIPPED_ADS)
+            skippedUntil = idleTime + LABEL_FADE_MS
+        }
+
+        val pressed = skippable && isEnabled(Option.SKIP_ADS) &&
+            screens.any { it.pressAny(it.app.skipButtons) }
+
+        // The button rejects further presses while it disappears, although the ad is already over.
+        skipPressed = skippable && (skipPressed || pressed)
+        return skipPressed || idleTime < skippedUntil
+    }
+
     private fun muteAd(screens: List<AppScreen>, skipping: Boolean): Boolean {
         if (skipping) tracker.forgetAd()
 

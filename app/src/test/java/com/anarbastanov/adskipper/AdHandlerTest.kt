@@ -31,7 +31,12 @@ class AdHandlerTest {
 
     @Test
     fun `leaves a normal video alone`() {
-        val screen = FakeScreen(YOUTUBE, "watch_player" to "", "snackbar/message" to "Added to Watch later", "snackbar/action" to "Change")
+        val screen = FakeScreen(
+            YOUTUBE,
+            "watch_player" to "",
+            "snackbar/message" to "Added to Watch later",
+            "snackbar/action" to "Change",
+        )
 
         assertFalse(handle(listOf(screen)))
         assertEquals(emptyList<String>(), screen.pressed)
@@ -375,7 +380,11 @@ class AdHandlerTest {
 
     @Test
     fun `closes leftover banners and promotions`() {
-        val screen = FakeScreen(YOUTUBE, "leave_behind_close_button" to "", "mealbar_dismiss_button" to "No thanks")
+        val screen = FakeScreen(
+            YOUTUBE,
+            "leave_behind_close_button" to "",
+            "mealbar_dismiss_button" to "No thanks",
+        )
         handle(listOf(screen))
 
         assertEquals(listOf("leave_behind_close_button", "mealbar_dismiss_button"), screen.pressed)
@@ -394,7 +403,11 @@ class AdHandlerTest {
     @Test
     fun `answers the pause prompt until it is gone`() {
         for (question in PausePrompt.questions) {
-            val screen = FakeScreen(YOUTUBE, "snackbar/message" to question, "snackbar/action" to "Yes")
+            val screen = FakeScreen(
+                YOUTUBE,
+                "snackbar/message" to question,
+                "snackbar/action" to "Yes",
+            )
 
             assertTrue(handle(listOf(screen)))
             assertEquals(listOf("snackbar/action"), screen.pressed)
@@ -442,8 +455,16 @@ class AdHandlerTest {
 
     @Test
     fun `answers only the window that asks`() {
-        val asking = FakeScreen(YOUTUBE, "snackbar/message" to PausePrompt.questions.first(), "snackbar/action" to "Yes")
-        val other = FakeScreen(YOUTUBE_MUSIC, "snackbar/message" to "Song removed", "snackbar/action" to "Undo")
+        val asking = FakeScreen(
+            YOUTUBE,
+            "snackbar/message" to PausePrompt.questions.first(),
+            "snackbar/action" to "Yes",
+        )
+        val other = FakeScreen(
+            YOUTUBE_MUSIC,
+            "snackbar/message" to "Song removed",
+            "snackbar/action" to "Undo",
+        )
         handle(listOf(asking, other))
 
         assertEquals(emptyList<String>(), other.pressed)
@@ -488,7 +509,8 @@ class AdHandlerTest {
         FakeScreen(YOUTUBE, *views).apply { isFocused = false }
 }
 
-private class FakeScreen(override val app: TargetApp, vararg views: Pair<String, String>) : AppScreen {
+private class FakeScreen(override val app: TargetApp, vararg views: Pair<String, String>) :
+    AppScreen {
     private val views = views.toMap()
     val pressed = mutableListOf<String>()
     override var isFocused = true
@@ -504,5 +526,6 @@ private class FakeScreen(override val app: TargetApp, vararg views: Pair<String,
         return reacts
     }
 
-    override fun pressInside(name: String, labels: Set<String>) = views[name] in labels && press(name)
+    override fun pressInside(name: String, labels: Set<String>) =
+        views[name] in labels && press(name)
 }

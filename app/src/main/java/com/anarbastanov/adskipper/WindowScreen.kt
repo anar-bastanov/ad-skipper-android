@@ -3,12 +3,7 @@ package com.anarbastanov.adskipper
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 
-/**
- * An [AppScreen] on top of a real window, given by its [root] node.
- *
- * In picture-in-picture the views can be seen but not pressed: Android reports nothing inside such a
- * window as clickable, and sends all actions to its own controls instead. Ads are only muted there.
- */
+/** In a picture-in-picture window, views can be read but not pressed, because Android forbids it. */
 class WindowScreen(
     override val app: TargetApp,
     private val window: AccessibilityWindowInfo,
@@ -21,25 +16,29 @@ class WindowScreen(
     override val isInPictureInPicture: Boolean
         get() = window.isInPictureInPictureMode
 
-    override fun textOf(name: String) = find(name).firstOrNull()?.let { it.text?.toString().orEmpty() }
+    override fun textOf(name: String): String? =
+        find(name).firstOrNull()?.let { it.text?.toString().orEmpty() }
 
-    override fun press(name: String) = find(name).any(::pressNode)
+    override fun press(name: String): Boolean = find(name).any(::click)
 
-    override fun pressInside(name: String, labels: Set<String>) =
-        find(name).flatMap(::withDescendants).any {
-            it.isVisibleToUser && it.contentDescription?.toString() in labels && pressNode(it)
-        }
+    override fun pressInside(name: String, labels: Set<String>): Boolean = find(name)
+        .flatMap(::withDescendants)
+        .filter { it.isVisibleToUser && it.contentDescription?.toString() in labels }
+        .any(::click)
 
-    private fun pressNode(node: AccessibilityNodeInfo) =
-        node.isClickable && node.isEnabled && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    private fun find(name: String): List<AccessibilityNodeInfo> = name.split('/')
+        .fold(listOf(root)) { parents, id -> parents.flatMap { findInside(it, id) } }
+        .filter { it.isVisibleToUser }
+
+    private fun findInside(parent: AccessibilityNodeInfo, id: String) =
+        parent.findAccessibilityNodeInfosByViewId("${root.packageName}:id/$id").orEmpty()
 
     private fun withDescendants(node: AccessibilityNodeInfo): List<AccessibilityNodeInfo> =
-        listOf(node) + (0 until node.childCount).mapNotNull(node::getChild).flatMap(::withDescendants)
+        listOf(node) + children(node).flatMap(::withDescendants)
 
-    private fun find(name: String): List<AccessibilityNodeInfo> =
-        name.split('/')
-            .fold(listOf(root)) { parents, id ->
-                parents.flatMap { it.findAccessibilityNodeInfosByViewId("${root.packageName}:id/$id").orEmpty() }
-            }
-            .filter { it.isVisibleToUser }
+    private fun children(node: AccessibilityNodeInfo) =
+        (0 until node.childCount).mapNotNull(node::getChild)
+
+    private fun click(node: AccessibilityNodeInfo) = node.isClickable && node.isEnabled &&
+        node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
 }

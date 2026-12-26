@@ -65,12 +65,11 @@ class WindowScreenTest {
         startPlayer()
         waitUntil("the ad is muted") { handleAds() && volume.isSilent }
 
-        waitUntil("the ad is skipped") {
-            handleAds()
-            Counter.SKIPPED_ADS in counts
+        waitUntil("the ad is skipped") { handleAds() && Counter.SKIPPED_ADS in counts }
+        waitUntil("the ad is over") {
+            assertFalse(volume.isSilent)
+            !handleAds()
         }
-        waitUntil("the ad is over") { !handleAds() }
-        assertFalse(volume.isSilent)
         assertNull(screens().single().textOf("ad_progress_text"))
         assertEquals(Counter.entries, counts.sorted())
     }

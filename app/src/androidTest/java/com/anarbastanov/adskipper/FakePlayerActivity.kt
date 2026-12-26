@@ -21,7 +21,7 @@ class FakePlayerActivity : Activity() {
 
         skip.setOnClickListener {
             skip.visibility = View.GONE
-            overlays.visibility = View.GONE
+            overlays.postDelayed({ overlays.visibility = View.GONE }, 300)
         }
         snackbar.findViewById<View>(R.id.action).setOnClickListener { snackbar.visibility = View.GONE }
 

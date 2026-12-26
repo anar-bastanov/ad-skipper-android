@@ -122,6 +122,34 @@ class AdHandlerTest {
     }
 
     @Test
+    fun `keeps the sound on while the label of a skipped ad disappears`() {
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        assertTrue(volume.isSilent)
+
+        handle(listOf(FakeScreen(YOUTUBE, *skippableAd)))
+        repeat(2) {
+            assertTrue(handle(listOf(FakeScreen(YOUTUBE, *ad))))
+            assertFalse(volume.isSilent)
+            now += 249
+        }
+        now += 250
+
+        assertFalse(handle(listOf(FakeScreen(YOUTUBE))))
+        assertFalse(volume.isSilent)
+    }
+
+    @Test
+    fun `mutes the second ad after skipping the first`() {
+        handle(listOf(FakeScreen(YOUTUBE, *skippableAd)))
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        now += 500
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
+
+        assertTrue(volume.isSilent)
+        assertEquals(1, skippedAds)
+    }
+
+    @Test
     fun `turns the sound back on when the app disappears`() {
         val music = FakeScreen(YOUTUBE_MUSIC)
         for (screens in listOf(emptyList(), listOf(music))) {

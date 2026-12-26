@@ -28,6 +28,7 @@ class AdHandler(
 ) {
     private val tracker = AdTracker({ idleTime }, isPictureInPictureOpen)
     private var skipPressed = false
+    private var skippedUntil = 0L
     private var lastPresses = emptySet<Press>()
 
     /** Leaves out the time spent on the screens, because a busy app can block that for seconds. */
@@ -52,17 +53,21 @@ class AdHandler(
         val skippable = screens.any { it.showsAny(it.app.skipButtons) }
 
         // A press only counts once the button is gone, since the app is free to ignore it.
-        if (skipPressed && !skippable) count(Counter.SKIPPED_ADS)
+        if (skipPressed && !skippable) {
+            count(Counter.SKIPPED_ADS)
+            skippedUntil = idleTime + LABEL_FADE_MS
+        }
         val pressed = skippable && isEnabled(Option.SKIP_ADS) &&
             screens.any { it.pressAny(it.app.skipButtons) }
         skipPressed = skippable && (skipPressed || pressed)
-        val adPlaying = muteAd(screens)
+        val skipping = skipPressed || idleTime < skippedUntil
+        val adPlaying = muteAd(screens, skipping)
 
         val asking = findPausePrompts(screens)
         countPresses(closeBanners(screens) + dismissPromos(screens) + keepPlaying(asking))
 
         return when {
-            tracker.isAdMissing -> SHORT_DELAY_MS
+            skipping || tracker.isAdMissing -> SHORT_DELAY_MS
             adPlaying || skippable || asking.isNotEmpty() || muter.isMuting -> DELAY_MS
             else -> null
         }
@@ -72,10 +77,10 @@ class AdHandler(
      * Sound returns with the first press already, so that the video never starts silent. It then
      * stays on while the button goes away, even if the app refuses to be pressed again.
      */
-    private fun muteAd(screens: List<AppScreen>): Boolean {
-        if (skipPressed) tracker.forgetAd()
+    private fun muteAd(screens: List<AppScreen>, skipping: Boolean): Boolean {
+        if (skipping) tracker.forgetAd()
 
-        val adPlaying = !skipPressed && tracker.isAdPlaying(screens)
+        val adPlaying = !skipping && tracker.isAdPlaying(screens)
         if (adPlaying && isEnabled(Option.MUTE_ADS)) muter.mute() else muter.unmute()
         return adPlaying
     }
@@ -122,5 +127,8 @@ class AdHandler(
     private companion object {
         const val DELAY_MS = 1000L
         const val SHORT_DELAY_MS = 100L
+
+        /** How long the label of a skipped ad may stay on top of the video. */
+        const val LABEL_FADE_MS = 500L
     }
 }

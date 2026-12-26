@@ -153,23 +153,36 @@
                     style="@style/Widget.AdSkipper.Row" />
             </LinearLayout>
 
+            <TextView
+                style="@style/Widget.AdSkipper.SectionTitle"
+                android:text="@string/section_updates" />
+
+            <LinearLayout
+                android:id="@+id/updates"
+                style="@style/Widget.AdSkipper.Group">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/new_version"
+                    style="@style/Widget.AdSkipper.Row"
+                    android:backgroundTint="?colorPrimaryContainer"
+                    android:theme="@style/ThemeOverlay.AdSkipper.NewVersion" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/check_now"
+                    style="@style/Widget.AdSkipper.Row"
+                    android:accessibilityLiveRegion="polite" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/check_daily"
+                    style="@style/Widget.AdSkipper.Row" />
+            </LinearLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="20dp"
-                android:paddingEnd="8dp">
-
-                <TextView
-                    android:id="@+id/version"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:textAppearance="?textAppearanceBodyMedium"
-                    android:textColor="?colorOnSurfaceVariant"
-                    tools:text="@string/version" />
+                android:gravity="center"
+                android:orientation="horizontal">
 
                 <Button
                     android:id="@+id/source_code"

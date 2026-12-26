@@ -2,7 +2,7 @@
     <string name="app_name">Ad Skipper</string>
 
     <string name="service_summary">Skips and mutes ads in YouTube and YouTube Music</string>
-    <string name="service_description">Ad Skipper watches the screen of YouTube and YouTube Music. When an ad appears, it mutes the sound and presses Skip for you.\n\nIt ignores all other apps, has no internet access, and stores only your settings, the number of skipped ads, and whether it has muted the sound.</string>
+    <string name="service_description">Ad Skipper watches the screen of YouTube and YouTube Music. When an ad appears, it mutes the sound and presses Skip for you.\n\nIt ignores all other apps, and nothing it sees ever leaves your device. It only goes online to check for a new version of itself.</string>
 
     <string name="status_on">The service is on</string>
     <string name="status_off">The service is off</string>
@@ -48,7 +48,23 @@
     <string name="youtube_music">YouTube Music</string>
     <string name="not_installed">Not installed</string>
 
-    <string name="version">Version %s</string>
+    <string name="section_updates">Updates</string>
+    <string name="new_version">Version %s is available</string>
+    <string name="new_version_summary">See what is new and download it from GitHub</string>
+    <string name="check_now">Check for updates</string>
+    <string name="installed_version">You have version %s</string>
+    <string name="installed_latest_version">You have the latest version, %s</string>
+    <string name="never_checked">Not checked yet</string>
+    <string name="checking">Checking…</string>
+    <string name="last_checked">Last checked: %s</string>
+    <string name="check_daily">Check automatically</string>
+    <string name="check_daily_summary">Look for a new version once a day, and notify you about new features</string>
+    <string name="check_daily_silent">Notifications are blocked, so new versions will only appear here</string>
+    <string name="update_error_offline">Could not reach GitHub. Check your internet connection and try again.</string>
+    <string name="update_error_rate_limited">GitHub received too many requests from your network. Try again in an hour.</string>
+    <string name="update_error_bad_answer">GitHub could not answer right now. Try again later.</string>
+    <string name="update_notification_title">Ad Skipper %s is available</string>
+    <string name="update_notification_text">Tap to see what is new and download it</string>
+
     <string name="source_code">Source code</string>
-    <string name="source_code_url" translatable="false">https://github.com/anar-bastanov/ad-skipper-android</string>
 </resources>

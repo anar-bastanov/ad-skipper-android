@@ -1,5 +1,6 @@
 package com.anarbastanov.adskipper
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -9,8 +10,14 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.SpannableStringBuilder
+import android.text.format.DateUtils
 import android.text.style.TextAppearanceSpan
+import android.transition.AutoTransition
+import android.transition.TransitionManager
+import android.transition.TransitionSet
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.text.inSpans
@@ -18,17 +25,23 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.anarbastanov.adskipper.databinding.ActivityMainBinding
 import com.google.android.material.R as MaterialR
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
+    private val app get() = application as AdSkipperApplication
     private lateinit var binding: ActivityMainBinding
     private lateinit var settings: AppSettings
+    private val requestNotifications = registerForActivityResult(RequestPermission()) { bindDailyCheck() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         DynamicColors.applyToActivityIfAvailable(this)
@@ -41,19 +54,24 @@ class MainActivity : AppCompatActivity() {
         avoidSystemBars()
 
         with(binding) {
-            listOf(ads, interruptions, apps).forEach { it.clipToOutline = true }
+            listOf(ads, interruptions, apps, updates).forEach { it.clipToOutline = true }
 
             openSettings.setOnClickListener { openAccessibilitySettings() }
             turnOff.setOnClickListener { ClickerAccessibilityService.turnOff() }
             needHelp.setOnClickListener { explainRestrictedSettings() }
 
-            version.text = getString(R.string.version, BuildConfig.VERSION_NAME)
-            sourceCode.setOnClickListener {
-                open(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_code_url))))
-            }
+            newVersion.setOnClickListener { openPage(GitHubReleases.LATEST_RELEASE_PAGE) }
+            checkNow.setOnClickListener { app.checkForUpdates() }
+
+            sourceCode.setOnClickListener { openPage(GitHubReleases.REPOSITORY_PAGE) }
         }
 
         ClickerAccessibilityService.isRunning.observe(this) { showStatus() }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { app.updates.status.collect(::showUpdates) }
+        }
+
+        if (savedInstanceState == null) offerNotifications()
     }
 
     override fun onStart() {
@@ -70,6 +88,7 @@ class MainActivity : AppCompatActivity() {
             bindApp(youtube, TargetApp.YOUTUBE, R.string.youtube)
             bindApp(youtubeMusic, TargetApp.YOUTUBE_MUSIC, R.string.youtube_music)
         }
+        bindDailyCheck()
         settings.observe(::showStatus)
         showStatus()
     }
@@ -117,18 +136,78 @@ class MainActivity : AppCompatActivity() {
         .joinToString("\n") { resources.getQuantityString(it.text, settings[it], settings[it]) }
         .ifEmpty { getString(R.string.nothing_skipped) }
 
-    private fun bind(row: MaterialSwitch, option: Option, @StringRes title: Int, @StringRes summary: Int?) {
-        row.text = SpannableStringBuilder(getString(title)).apply {
-            if (summary != null) {
-                append('\n')
-                inSpans(TextAppearanceSpan(this@MainActivity, R.style.TextAppearance_AdSkipper_Summary)) {
-                    append(getString(summary))
-                }
+    private fun showUpdates(status: UpdateStatus) = with(binding) {
+        val slideAndFade = AutoTransition().setOrdering(TransitionSet.ORDERING_TOGETHER)
+        TransitionManager.beginDelayedTransition(content, slideAndFade)
+
+        newVersion.isVisible = status.newVersion != null
+        newVersion.showText(getString(R.string.new_version, status.newVersion), getString(R.string.new_version_summary))
+
+        val installed = if (status.isLatest) R.string.installed_latest_version else R.string.installed_version
+        val outcome = when {
+            status.isChecking -> getString(R.string.checking)
+            status.error != null -> getString(status.error.message)
+            status.lastCheck == null -> getString(R.string.never_checked)
+            else -> getString(R.string.last_checked, formatTime(status.lastCheck))
+        }
+        checkNow.showText(
+            title = getString(R.string.check_now),
+            summary = getString(installed, BuildConfig.VERSION_NAME) + '\n' + outcome,
+        )
+    }
+
+    private fun formatTime(time: Long): String = DateUtils.formatDateTime(
+        this,
+        time,
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
+    )
+
+    /** Asks to allow notifications, unless the user has declined that before. */
+    private fun offerNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            settings[Option.CHECK_FOR_UPDATES] &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+        ) {
+            requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun bindDailyCheck() {
+        val canNotify = !settings[Option.CHECK_FOR_UPDATES] || UpdateNotifier(this).isAllowed
+        val summary = if (canNotify) R.string.check_daily_summary else R.string.check_daily_silent
+        bind(binding.checkDaily, Option.CHECK_FOR_UPDATES, R.string.check_daily, summary) { checked ->
+            UpdateJobService.setEnabled(this, checked)
+            if (checked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                bindDailyCheck()
             }
         }
+    }
+
+    private fun bind(
+        row: MaterialSwitch,
+        option: Option,
+        @StringRes title: Int,
+        @StringRes summary: Int?,
+        onChange: (Boolean) -> Unit = {},
+    ) {
+        row.showText(getString(title), summary?.let(::getString))
         row.setOnCheckedChangeListener(null)
         row.isChecked = settings[option]
-        row.setOnCheckedChangeListener { _, checked -> settings[option] = checked }
+        row.setOnCheckedChangeListener { _, checked ->
+            settings[option] = checked
+            onChange(checked)
+        }
+    }
+
+    private fun TextView.showText(title: String, summary: String?) {
+        text = SpannableStringBuilder(title).apply {
+            if (summary != null) {
+                append('\n')
+                inSpans(TextAppearanceSpan(context, R.style.TextAppearance_AdSkipper_Summary)) { append(summary) }
+            }
+        }
     }
 
     private fun bindApp(row: MaterialSwitch, app: TargetApp, @StringRes title: Int) {
@@ -167,6 +246,8 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
+
+    private fun openPage(url: String) = open(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
     /** A device can lack a browser, or in rare cases even one of the settings pages. */
     private fun open(intent: Intent) = try {

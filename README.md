@@ -2,7 +2,7 @@
 
 Ad Skipper is a small Android app that deals with ads in **YouTube** and **YouTube Music**. It presses the skip button for you as soon as it appears, and keeps ads silent until then.
 
-It runs quietly in the background, without notifications and without internet access.
+It runs quietly in the background, and only goes online to check for updates.
 
 ## Features
 
@@ -11,6 +11,7 @@ It runs quietly in the background, without notifications and without internet ac
 - **Close ad banners**, the cards that some ads leave on top of the video and the "Sponsored" panels that open below it.
 - **Dismiss promotions**, such as Premium offers that slide in at the bottom.
 - **Keep playing** when YouTube pauses to ask *"Video paused. Continue watching?"*. This one is off by default.
+- **Check for updates** once a day, or whenever you like.
 
 Each of these can be turned on or off, and so can YouTube and YouTube Music as a whole.
 
@@ -38,6 +39,8 @@ Each of these can be turned on or off, and so can YouTube and YouTube Music as a
 4. Tap **Ad Skipper** in the list and **turn it on**. Some phones, such as Samsung and Xiaomi, keep it one level deeper, under **Installed apps** or **Downloaded apps**.
 
 5. **Enjoy YouTube** as usual.
+
+Ad Skipper lets you know when a version with new features is out. You can also check yourself, under **Updates** at the bottom of the app. To **update**, download the new APK and install it over the old one. Your settings stay as they are.
 
 If you encounter warnings or setup issues, **read below**.
 
@@ -68,8 +71,8 @@ If you encounter warnings or setup issues, **read below**.
 ## Limitations
 
 - **Ads without a skip button** cannot be skipped. They are muted until they end.
-- **Covered video:** Ad Skipper only sees ads while the app is visible. If something covers it completely, such as the notification shade, the sound comes back until you return.
-- **Picture-in-picture:** ads can be muted but not skipped. Android does not let any app press buttons inside a picture-in-picture window.
+- **Covered video:** Ad Skipper only sees ads while the app is visible. If you leave the app during an ad, or something covers it completely, such as the notification shade, the sound comes back after about two seconds.
+- **Picture-in-picture:** ads can be muted but not skipped. Android does not let any app press buttons inside a picture-in-picture window. The sound comes back a few seconds after the ad.
 - **Muting** affects all media sound, because Android has no way to mute a single app. If you turn the volume up during an ad, Ad Skipper leaves it alone until that ad is skipped or the ads are over.
 - **Keep playing** recognizes the question by its words, so it only works when YouTube is in English or Azerbaijani.
 - **YouTube Music:** ads are skipped and muted there, but closing banners and dismissing promotions only work in YouTube.
@@ -78,7 +81,7 @@ If you encounter warnings or setup issues, **read below**.
 
 ## Privacy
 
-Ad Skipper is **open source**, so you can inspect the code yourself. It runs **entirely on your device** and does not even have the permission to access the internet. It reacts only to YouTube and YouTube Music, and stores only your settings, the number of skipped ads, and whether it has muted the sound.
+Ad Skipper is **open source** and collects no data. Nothing it sees on your screen ever leaves your device. It only goes online to ask GitHub for the latest version, once a day unless you turn that off, or when you tap **Check for updates**.
 
 ## How it works
 
@@ -90,8 +93,10 @@ If a YouTube update breaks a feature, the names and words to adjust are all in [
 | --- | --- |
 | [`ClickerAccessibilityService.kt`](app/src/main/java/com/anarbastanov/adskipper/ClickerAccessibilityService.kt) | Receives events and decides when to look at the screen |
 | [`AdHandler.kt`](app/src/main/java/com/anarbastanov/adskipper/AdHandler.kt) | Decides what to press and when to mute |
+| [`AdTracker.kt`](app/src/main/java/com/anarbastanov/adskipper/AdTracker.kt) | Tells when an ad is over, even if it is hidden for a moment |
 | [`AdMuter.kt`](app/src/main/java/com/anarbastanov/adskipper/AdMuter.kt) | Mutes, and makes sure the sound always comes back |
 | [`TargetApp.kt`](app/src/main/java/com/anarbastanov/adskipper/TargetApp.kt) | Names of the views in YouTube and YouTube Music |
+| [`Updates.kt`](app/src/main/java/com/anarbastanov/adskipper/Updates.kt) | Looks for new versions and decides when to announce them |
 | [`MainActivity.kt`](app/src/main/java/com/anarbastanov/adskipper/MainActivity.kt) | The settings screen |
 
 ## Building

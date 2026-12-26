@@ -64,6 +64,7 @@ class MainActivity : AppCompatActivity() {
             checkNow.setOnClickListener { app.checkForUpdates() }
 
             sourceCode.setOnClickListener { openPage(GitHubReleases.REPOSITORY_PAGE) }
+            license.setOnClickListener { openPage(GitHubReleases.LICENSE_PAGE) }
         }
 
         ClickerAccessibilityService.isRunning.observe(this) { showStatus() }

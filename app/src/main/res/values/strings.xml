@@ -67,4 +67,5 @@
     <string name="update_notification_text">Tap to see what is new and download it</string>
 
     <string name="source_code">Source code</string>
+    <string name="license">License</string>
 </resources>

@@ -55,6 +55,7 @@ class GitHubReleases(private val latestRelease: URL = URL(LATEST_RELEASE_API)) {
         private const val TIMEOUT_MS = 15_000
 
         const val REPOSITORY_PAGE = "https://github.com/$REPOSITORY"
+        const val LICENSE_PAGE = "$REPOSITORY_PAGE/blob/main/LICENSE"
         const val LATEST_RELEASE_PAGE = "$REPOSITORY_PAGE/releases/latest"
     }
 }

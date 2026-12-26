@@ -32,7 +32,7 @@ enum class TargetApp(
             "modern_miniplayer_skip_ad_button",
             "modern_miniplayer_icon_only_skip_ad_button",
         ),
-        adMarkers = listOf("ad_progress_text", "modern_miniplayer_ad_badge"),
+        adMarkers = listOf("ad_details_container_layout", "modern_miniplayer_ad_badge"),
         bannerCloseButtons = listOf("leave_behind_close_button"),
         promoDismissButtons = listOf("mealbar_dismiss_button"),
     ),

@@ -21,7 +21,7 @@ class AdHandlerTest {
         count = { counts += it },
     )
 
-    private val ad = arrayOf("ad_progress_text" to "Sponsored")
+    private val ad = arrayOf("ad_details_container_layout" to "")
     private val skippableAd = arrayOf(*ad, "skip_ad_button" to "")
 
     @Test
@@ -121,6 +121,17 @@ class AdHandlerTest {
 
         assertFalse(handler.handle(emptyList()))
         assertFalse(volume.isSilent)
+    }
+
+    @Test
+    fun `mutes an ad in the full player and in the miniplayer`() {
+        for (marker in YOUTUBE.adMarkers) {
+            handler.handle(listOf(FakeScreen(YOUTUBE, marker to "")))
+            assertTrue(volume.isSilent)
+
+            handler.handle(listOf(FakeScreen(YOUTUBE)))
+            assertFalse(volume.isSilent)
+        }
     }
 
     @Test

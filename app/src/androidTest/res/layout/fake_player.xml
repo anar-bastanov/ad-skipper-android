@@ -11,11 +11,18 @@
     android:orientation="vertical"
     tools:ignore="HardcodedText">
 
-    <TextView
-        android:id="@+id/ad_progress_text"
+    <FrameLayout
+        android:id="@+id/ad_details_container_layout"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Sponsored" />
+        android:importantForAccessibility="no">
+
+        <TextView
+            android:id="@+id/ad_progress_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Sponsored" />
+    </FrameLayout>
 
     <FrameLayout
         android:id="@+id/skip_ad_button"

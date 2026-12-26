@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.PictureInPictureParams
 import android.os.Bundle
 import android.view.View
-import android.widget.TextView
 import com.anarbastanov.adskipper.test.R
 
 /** Stands in for YouTube. Shows a skippable ad after a moment, optionally in picture-in-picture. */
@@ -14,7 +13,7 @@ class FakePlayerActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.fake_player)
 
-        val marker = findViewById<TextView>(R.id.ad_progress_text)
+        val marker = findViewById<View>(R.id.ad_details_container_layout)
         val skip = findViewById<View>(R.id.skip_ad_button)
         val snackbar = findViewById<View>(R.id.snackbar)
 

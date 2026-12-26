@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.SpannableStringBuilder
 import android.text.format.DateUtils
 import android.text.style.TextAppearanceSpan
 import android.transition.AutoTransition
@@ -20,6 +19,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.text.buildSpannedString
 import androidx.core.text.inSpans
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -203,10 +203,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun TextView.showText(title: String, summary: String?) {
-        text = SpannableStringBuilder(title).apply {
-            if (summary != null) {
-                append('\n')
-                inSpans(TextAppearanceSpan(context, R.style.TextAppearance_AdSkipper_Summary)) { append(summary) }
+        if (summary == null) {
+            text = title
+            return
+        }
+
+        val gap = resources.getDimensionPixelSize(R.dimen.summary_gap)
+        text = buildSpannedString {
+            inSpans(SpaceBelowSpan(gap)) { append(title).append('\n') }
+            inSpans(TextAppearanceSpan(context, R.style.TextAppearance_AdSkipper_Summary)) {
+                append(summary)
             }
         }
     }

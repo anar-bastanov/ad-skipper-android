@@ -76,8 +76,8 @@ If you encounter warnings or setup issues, **read below**.
 - **Muting** affects all media sound, because Android has no way to mute a single app. If you turn the volume up during an ad, Ad Skipper leaves it alone until that ad is skipped or the ads are over.
 - **Keep playing** recognizes the question by its words, so it only works when YouTube is in English or Azerbaijani.
 - **YouTube Music:** ads are skipped and muted there, but closing banners and dismissing promotions only work in YouTube.
-- **Cards on top of the video** can only be closed if they have an **X**. YouTube hides it for some users and leaves just a three-dot menu.
-- **"Sponsored" panels** are recognized by the label of their close button, so they only close when YouTube is in English.
+- **Cards on top of the video** close in any language if they have an **X**. Some only have a three-dot menu, which Ad Skipper opens for a moment to choose **Dismiss**. It finds that by its words, so this only works when YouTube is in English or Azerbaijani.
+- **"Sponsored" panels** are recognized by the label of their close button, so they too only close in English or Azerbaijani.
 
 ## Privacy
 
@@ -85,7 +85,7 @@ Ad Skipper is **open source** and collects no data. Nothing it sees on your scre
 
 ## How it works
 
-Ad Skipper is an [accessibility service](https://developer.android.com/guide/topics/ui/accessibility/service). When something changes on the screen of YouTube, Android notifies it, and it looks for a few views by the names that YouTube itself gives them, such as `skip_ad_button`. Only the pause question and the "Sponsored" panels have no name of their own, so those are recognized by their exact words. It never taps at positions on the screen and never reads images or guesses. While no ad is playing, it does nothing between those notifications, so it barely uses any battery.
+Ad Skipper is an [accessibility service](https://developer.android.com/guide/topics/ui/accessibility/service). When something changes on the screen of YouTube, Android notifies it, and it looks for a few views by the names that YouTube itself gives them, such as `skip_ad_button`. Only the pause question, the "Sponsored" panels and the menu of ad cards have no names of their own to go by, so those are recognized by their exact words. It never taps at positions on the screen and never reads images or guesses. While no ad is playing, it does nothing between those notifications, so it barely uses any battery.
 
 If a YouTube update breaks a feature, the names and words to adjust are all in [`TargetApp.kt`](app/src/main/java/com/anarbastanov/adskipper/TargetApp.kt).
 
@@ -94,6 +94,7 @@ If a YouTube update breaks a feature, the names and words to adjust are all in [
 | [`ClickerAccessibilityService.kt`](app/src/main/java/com/anarbastanov/adskipper/ClickerAccessibilityService.kt) | Receives events and decides when to look at the screen |
 | [`AdHandler.kt`](app/src/main/java/com/anarbastanov/adskipper/AdHandler.kt) | Decides what to press and when to mute |
 | [`AdTracker.kt`](app/src/main/java/com/anarbastanov/adskipper/AdTracker.kt) | Tells when an ad is over, even if it is hidden for a moment |
+| [`AdCardDismisser.kt`](app/src/main/java/com/anarbastanov/adskipper/AdCardDismisser.kt) | Closes the ad cards that only have a menu |
 | [`AdMuter.kt`](app/src/main/java/com/anarbastanov/adskipper/AdMuter.kt) | Mutes, and makes sure the sound always comes back |
 | [`TargetApp.kt`](app/src/main/java/com/anarbastanov/adskipper/TargetApp.kt) | Names of the views in YouTube and YouTube Music |
 | [`Updates.kt`](app/src/main/java/com/anarbastanov/adskipper/Updates.kt) | Looks for new versions and decides when to announce them |

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:ignore="DuplicateIds,HardcodedText"
+    tools:viewBindingIgnore="true">
+
+    <View
+        android:id="@+id/touch_outside"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:onClick="closeMenu" />
+
+    <LinearLayout
+        android:id="@+id/design_bottom_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:importantForAccessibility="no"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/first_entry"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:onClick="closePlayer">
+
+            <TextView
+                android:id="@+id/list_item_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="My Ad Center" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/last_entry"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:onClick="closeCard">
+
+            <TextView
+                android:id="@+id/list_item_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Dismiss" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

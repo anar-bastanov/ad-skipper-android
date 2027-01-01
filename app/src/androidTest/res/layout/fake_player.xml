@@ -79,6 +79,22 @@
         </LinearLayout>
     </FrameLayout>
 
+    <FrameLayout
+        android:id="@+id/collapsible_ad_cta_overlay_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/overflow_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="More options"
+            android:onClick="openMenu"
+            android:text="⋮" />
+    </FrameLayout>
+
     <LinearLayout
         android:id="@+id/snackbar"
         android:layout_width="wrap_content"

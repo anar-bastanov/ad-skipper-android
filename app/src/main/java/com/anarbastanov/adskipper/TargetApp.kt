@@ -47,6 +47,16 @@ object AdPanel {
     val closeLabels = setOf("Close ad panel", "Collapse ad")
 }
 
+object AdCard {
+    const val MENU_BUTTON = "collapsible_ad_cta_overlay_container/overflow_button"
+    const val MENU = "design_bottom_sheet"
+    const val MENU_ENTRY = "design_bottom_sheet/list_item_text"
+    const val OUTSIDE_MENU = "touch_outside"
+
+    val menuButtonLabels = setOf("More options", "Digər seçimlər")
+    val dismissLabels = setOf("Dismiss", "Qapadın")
+}
+
 /** The bar that asks whether to keep playing. Other messages use the same one. */
 object PausePrompt {
     const val MESSAGE = "snackbar/message"

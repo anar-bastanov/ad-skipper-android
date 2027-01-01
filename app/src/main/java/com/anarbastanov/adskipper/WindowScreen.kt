@@ -26,6 +26,11 @@ class WindowScreen(
         .filter { it.isVisibleToUser && it.contentDescription?.toString() in labels }
         .any(::click)
 
+    override fun pressItem(name: String, labels: Set<String>): Boolean = find(name)
+        .filter { it.text?.toString() in labels }
+        .mapNotNull { text -> generateSequence(text) { it.parent }.find { it.isClickable } }
+        .any(::click)
+
     private fun find(name: String): List<AccessibilityNodeInfo> = name.split('/')
         .fold(listOf(root)) { parents, id -> parents.flatMap { findInside(it, id) } }
         .filter { it.isVisibleToUser }

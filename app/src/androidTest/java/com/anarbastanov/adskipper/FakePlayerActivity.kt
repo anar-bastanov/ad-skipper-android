@@ -1,14 +1,18 @@
 package com.anarbastanov.adskipper
 
 import android.app.Activity
+import android.app.Dialog
 import android.app.PictureInPictureParams
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.widget.TextView
 import com.anarbastanov.adskipper.test.R
 
 class FakePlayerActivity : Activity() {
+
+    private var openedMenu: Dialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +36,10 @@ class FakePlayerActivity : Activity() {
             setOnClickListener { panel.visibility = View.GONE }
         }
 
+        if (intent.getStringExtra(CARD_MENU_ENTRY) != null) {
+            findViewById<View>(R.id.collapsible_ad_cta_overlay_container).visibility = View.VISIBLE
+        }
+
         findViewById<View>(R.id.other_action).run {
             id = R.id.action
             setOnClickListener { finish() }
@@ -42,6 +50,26 @@ class FakePlayerActivity : Activity() {
             setPictureInPictureParams(params)
         }
     }
+
+    fun openMenu(@Suppress("UNUSED_PARAMETER") button: View?) {
+        val menu = Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+        menu.setContentView(R.layout.fake_menu)
+        menu.findViewById<View>(R.id.last_entry).findViewById<TextView>(R.id.list_item_text).text =
+            intent.getStringExtra(CARD_MENU_ENTRY)
+        menu.show()
+        openedMenu = menu
+    }
+
+    fun closeMenu(@Suppress("UNUSED_PARAMETER") button: View?) {
+        openedMenu?.dismiss()
+    }
+
+    fun closeCard(button: View?) {
+        closeMenu(button)
+        findViewById<View>(R.id.collapsible_ad_cta_overlay_container).visibility = View.GONE
+    }
+
+    fun closePlayer(@Suppress("UNUSED_PARAMETER") button: View?) = finish()
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
@@ -81,5 +109,6 @@ class FakePlayerActivity : Activity() {
 
     companion object {
         const val PICTURE_IN_PICTURE = "picture_in_picture"
+        const val CARD_MENU_ENTRY = "card_menu_entry"
     }
 }

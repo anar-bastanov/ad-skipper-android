@@ -15,8 +15,13 @@ interface AppScreen {
     /** Presses a visible view inside [name] whose content description is one of [labels]. */
     fun pressInside(name: String, labels: Set<String>): Boolean
 
+    /** Presses the item that contains a visible view [name] whose text is one of [labels]. */
+    fun pressItem(name: String, labels: Set<String>): Boolean
+
     fun showsAny(names: List<String>): Boolean = names.any { textOf(it) != null }
 }
+
+fun AppScreen.isMenu(): Boolean = textOf(AdCard.MENU) != null
 
 class AdHandler(
     private val isEnabled: (Option) -> Boolean,
@@ -26,6 +31,7 @@ class AdHandler(
     isPictureInPictureOpen: () -> Boolean,
 ) {
     private val tracker = AdTracker({ idleTime }, isPictureInPictureOpen)
+    private val cardDismisser = AdCardDismisser { idleTime }
     private var skipPressed = false
     private var skippedUntil = 0L
     private var lastPresses = emptySet<Press>()
@@ -53,10 +59,14 @@ class AdHandler(
         val skipping = skipAd(screens, skippable)
         val adPlaying = muteAd(screens, skipping)
         val asking = findPausePrompts(screens)
-        countPresses(closeBanners(screens) + dismissPromos(screens) + keepPlaying(asking))
+        val canOpenMenu = !skipping && !tracker.isAdMissing
+        countPresses(
+            closeBanners(screens) + closeCards(screens, canOpenMenu) +
+                dismissPromos(screens) + keepPlaying(asking),
+        )
 
         return when {
-            skipping || tracker.isAdMissing -> SHORT_DELAY_MS
+            skipping || tracker.isAdMissing || cardDismisser.isActive -> SHORT_DELAY_MS
             adPlaying || skippable || asking.isNotEmpty() || muter.isMuting -> DELAY_MS
             else -> null
         }
@@ -93,6 +103,14 @@ class AdHandler(
                 screen.app.bannerCloseButtons.filter(screen::press) + listOfNotNull(panel)
             }
             .map { Press(it, Counter.CLOSED_BANNERS) }
+    }
+
+    private fun closeCards(screens: List<AppScreen>, canOpenMenu: Boolean): List<Press> {
+        val dismissed = cardDismisser.dismissCard(screens)
+        if (canOpenMenu && isEnabled(Option.CLOSE_BANNERS)) cardDismisser.openMenu(screens)
+
+        val press = Press(AdCard.MENU_ENTRY, Counter.CLOSED_BANNERS)
+        return if (dismissed) listOf(press) else emptyList()
     }
 
     private fun dismissPromos(screens: List<AppScreen>): List<Press> {

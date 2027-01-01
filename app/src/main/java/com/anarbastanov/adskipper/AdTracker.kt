@@ -35,7 +35,7 @@ class AdTracker(private val now: () -> Long, private val isPictureInPictureOpen:
     }
 
     private fun isMissingForLong(screens: List<AppScreen>): Boolean {
-        val current = windowOf(screens.find { it.app == adApp })
+        val current = windowOf(screens.find { it.app == adApp && !it.isMenu() })
         if (current != window) {
             window = current
             windowChanged = true

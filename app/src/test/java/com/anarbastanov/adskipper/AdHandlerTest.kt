@@ -28,6 +28,7 @@ class AdHandlerTest {
     private val ad = arrayOf("ad_details_container_layout" to "")
     private val smallAd = arrayOf("player_overlays/ad_badge" to "Sponsored")
     private val skippableAd = arrayOf(*ad, "skip_ad_button" to "")
+    private val card = arrayOf(AdCard.MENU_BUTTON to "More options")
 
     @Test
     fun `leaves a normal video alone`() {
@@ -401,6 +402,141 @@ class AdHandlerTest {
     }
 
     @Test
+    fun `closes a card from its menu and counts it once`() {
+        val labels = mapOf("More options" to "Dismiss", "Digər seçimlər" to "Qapadın")
+        for ((button, entry) in labels) {
+            counts.clear()
+            val player = FakeScreen(YOUTUBE, AdCard.MENU_BUTTON to button)
+            repeat(2) { assertTrue(handle(listOf(player))) }
+            assertEquals(listOf(AdCard.MENU_BUTTON), player.pressed)
+
+            val menu = menuScreen(entry)
+            handle(listOf(menu, unfocusedScreen()))
+            assertEquals(listOf(AdCard.MENU_ENTRY), menu.pressed)
+            assertEquals(emptyList<Counter>(), counts)
+
+            repeat(2) { assertFalse(handle(listOf(FakeScreen(YOUTUBE)))) }
+            assertEquals(listOf(Counter.CLOSED_BANNERS), counts)
+            now += 1000
+        }
+    }
+
+    @Test
+    fun `stays muted while the menu of a card covers an ad`() {
+        for (player in listOf(null, unfocusedScreen())) {
+            handle(listOf(FakeScreen(YOUTUBE, *ad, *card)))
+            repeat(3) {
+                assertTrue(handle(listOfNotNull(menuScreen("Loading"), player)))
+                assertTrue(volume.isSilent)
+                now += 800
+            }
+            assertStaysMuted(FakeScreen(YOUTUBE, *ad))
+        }
+    }
+
+    @Test
+    fun `does not open a menu in an unknown language`() {
+        val screen = FakeScreen(YOUTUBE, AdCard.MENU_BUTTON to "Weitere Optionen")
+
+        assertFalse(handle(listOf(screen)))
+        assertEquals(emptyList<String>(), screen.pressed)
+    }
+
+    @Test
+    fun `closes a menu without a known entry and does not open it again`() {
+        val player = FakeScreen(YOUTUBE, *card)
+        val menu = menuScreen("Report")
+        handle(listOf(player))
+        now += 1499
+        assertTrue(handle(listOf(menu)))
+        assertEquals(emptyList<String>(), menu.pressed)
+
+        now += 1
+        repeat(2) { assertFalse(handle(listOf(menu, unfocusedScreen()))) }
+        assertEquals(listOf(AdCard.OUTSIDE_MENU), menu.pressed)
+
+        handle(listOf(FakeScreen(YOUTUBE)))
+        now += 999
+        repeat(2) {
+            assertFalse(handle(listOf(player)))
+            now += 60_000
+        }
+        assertEquals(1, player.pressed.size)
+        assertEquals(emptyList<Counter>(), counts)
+    }
+
+    @Test
+    fun `closes the next card after the previous one is gone`() {
+        repeat(3) {
+            val player = FakeScreen(YOUTUBE, *card)
+            handle(listOf(player))
+            handle(listOf(menuScreen("Dismiss")))
+            handle(listOf(player))
+            handle(listOf(FakeScreen(YOUTUBE)))
+            now += 1000
+
+            assertEquals(listOf(AdCard.MENU_BUTTON), player.pressed)
+        }
+        assertEquals(List(3) { Counter.CLOSED_BANNERS }, counts)
+    }
+
+    @Test
+    fun `stops trying if the menu does not open`() {
+        val player = FakeScreen(YOUTUBE, *card)
+        handle(listOf(player))
+        now += 1500
+
+        assertFalse(handle(listOf(player)))
+        assertEquals(listOf(AdCard.MENU_BUTTON), player.pressed)
+    }
+
+    @Test
+    fun `leaves the menus that the user opens alone`() {
+        val menu = menuScreen("Dismiss")
+        assertFalse(handle(listOf(menu)))
+
+        handle(listOf(FakeScreen(YOUTUBE, *card)))
+        handle(listOf(menuScreen("Dismiss")))
+        now += 2000
+        val otherMenu = menuScreen("Quality")
+        handle(listOf(otherMenu))
+
+        assertEquals(emptyList<String>(), menu.pressed + otherMenu.pressed)
+    }
+
+    @Test
+    fun `does not cover the skip button with a menu`() {
+        val screen = FakeScreen(YOUTUBE, *skippableAd, *card)
+        handle(listOf(screen))
+
+        assertEquals(listOf("skip_ad_button"), screen.pressed)
+    }
+
+    @Test
+    fun `turns the sound on before it opens the menu of a card that outlives its ad`() {
+        handle(listOf(FakeScreen(YOUTUBE, *ad)))
+        val screen = FakeScreen(YOUTUBE, *card)
+        handle(listOf(screen))
+        assertEquals(emptyList<String>(), screen.pressed)
+
+        now += 100
+        handle(listOf(screen))
+        assertFalse(volume.isSilent)
+        assertEquals(listOf(AdCard.MENU_BUTTON), screen.pressed)
+    }
+
+    @Test
+    fun `closes an open menu even if closing banners is switched off meanwhile`() {
+        handle(listOf(FakeScreen(YOUTUBE, *card)))
+        enabled -= Option.CLOSE_BANNERS
+        val menu = menuScreen("Dismiss")
+        handle(listOf(menu))
+        assertEquals(listOf(AdCard.MENU_ENTRY), menu.pressed)
+
+        assertFalse(handle(listOf(FakeScreen(YOUTUBE, *card))))
+    }
+
+    @Test
     fun `answers the pause prompt until it is gone`() {
         for (question in PausePrompt.questions) {
             val screen = FakeScreen(
@@ -479,6 +615,7 @@ class AdHandlerTest {
             "leave_behind_close_button" to "",
             "engagement_panel/panel_header" to "Close ad panel",
             "mealbar_dismiss_button" to "",
+            *card,
             "snackbar/message" to PausePrompt.questions.first(),
             "snackbar/action" to "Yes",
         )
@@ -501,6 +638,13 @@ class AdHandlerTest {
             }
         }
     }
+
+    private fun menuScreen(entry: String) = FakeScreen(
+        YOUTUBE,
+        AdCard.MENU to "",
+        AdCard.MENU_ENTRY to entry,
+        AdCard.OUTSIDE_MENU to "",
+    )
 
     private fun smallScreen(vararg views: Pair<String, String>) =
         unfocusedScreen(*views).apply { isInPictureInPicture = true }
@@ -528,4 +672,6 @@ private class FakeScreen(override val app: TargetApp, vararg views: Pair<String,
 
     override fun pressInside(name: String, labels: Set<String>) =
         views[name] in labels && press(name)
+
+    override fun pressItem(name: String, labels: Set<String>) = pressInside(name, labels)
 }

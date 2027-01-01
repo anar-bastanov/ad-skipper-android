@@ -76,7 +76,7 @@ If you encounter warnings or setup issues, **read below**.
 - **Muting** affects all media sound, because Android has no way to mute a single app. If you turn the volume up during an ad, Ad Skipper leaves it alone until that ad is skipped or the ads are over.
 - **Keep playing** recognizes the question by its words, so it only works when YouTube is in English or Azerbaijani.
 - **YouTube Music:** ads are skipped and muted there, but closing banners and dismissing promotions only work in YouTube.
-- **Cards on top of the video** close in any language if they have an **X**. Some only have a three-dot menu, which Ad Skipper opens for a moment to choose **Dismiss**. It finds that by its words, so this only works when YouTube is in English or Azerbaijani.
+- **Cards on top of the video** close in any language. Cards with an **X** close directly; cards with only a three-dot menu open it for a moment to choose **Dismiss**, reading the button labels directly from YouTube's own resources.
 - **"Sponsored" panels** are recognized by the label of their close button, so they too only close in English or Azerbaijani.
 
 ## Privacy
@@ -95,6 +95,7 @@ If a YouTube update breaks a feature, the names and words to adjust are all in [
 | [`AdHandler.kt`](app/src/main/java/com/anarbastanov/adskipper/AdHandler.kt) | Decides what to press and when to mute |
 | [`AdTracker.kt`](app/src/main/java/com/anarbastanov/adskipper/AdTracker.kt) | Tells when an ad is over, even if it is hidden for a moment |
 | [`AdCardDismisser.kt`](app/src/main/java/com/anarbastanov/adskipper/AdCardDismisser.kt) | Closes the ad cards that only have a menu |
+| [`TargetAppStrings.kt`](app/src/main/java/com/anarbastanov/adskipper/TargetAppStrings.kt) | Reads localized button labels from YouTube's own resources |
 | [`AdMuter.kt`](app/src/main/java/com/anarbastanov/adskipper/AdMuter.kt) | Mutes, and makes sure the sound always comes back |
 | [`TargetApp.kt`](app/src/main/java/com/anarbastanov/adskipper/TargetApp.kt) | Names of the views in YouTube and YouTube Music |
 | [`Updates.kt`](app/src/main/java/com/anarbastanov/adskipper/Updates.kt) | Looks for new versions and decides when to announce them |

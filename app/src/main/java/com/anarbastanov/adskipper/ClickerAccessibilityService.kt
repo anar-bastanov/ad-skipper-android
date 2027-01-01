@@ -26,6 +26,7 @@ class ClickerAccessibilityService : AccessibilityService() {
 
     private lateinit var settings: AppSettings
     private lateinit var muter: AdMuter
+    private lateinit var targetStrings: TargetAppStrings
     private lateinit var adHandler: AdHandler
 
     override fun onCreate() {
@@ -37,12 +38,14 @@ class ClickerAccessibilityService : AccessibilityService() {
             isMutedByUs = settings::mutedByUs,
             setMutedByUs = { settings.mutedByUs = it },
         )
+        targetStrings = TargetAppStrings(this)
         adHandler = AdHandler(
             isEnabled = settings::get,
             muter = muter,
             count = settings::count,
             now = SystemClock::uptimeMillis,
             isPictureInPictureOpen = { windows.any { it.isInPictureInPictureMode } },
+            adCardLabels = targetStrings::adCardLabels,
         )
     }
 

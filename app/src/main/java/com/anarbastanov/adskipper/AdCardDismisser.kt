@@ -1,7 +1,10 @@
 package com.anarbastanov.adskipper
 
 /** Closes the ad cards that have no close button by opening their menu and choosing to dismiss. */
-class AdCardDismisser(private val now: () -> Long) {
+class AdCardDismisser(
+    private val now: () -> Long,
+    private val labelsFor: (TargetApp) -> AdCard.Labels = { AdCard.Labels() },
+) {
     private var openedAt: Long? = null
     private var isDismissed = false
     private var isCardTried = false
@@ -11,9 +14,9 @@ class AdCardDismisser(private val now: () -> Long) {
         get() = openedAt != null
 
     fun openMenu(screens: List<AppScreen>) {
-        if (isActive) return
+        if (isActive || screens.any { it.isMenu() }) return
 
-        if (screens.none { it.textOf(AdCard.MENU_BUTTON) != null }) {
+        if (screens.none { it.showsAny(AdCard.menuButtons) }) {
             cardGoneSince = cardGoneSince ?: now()
             return
         }
@@ -22,7 +25,17 @@ class AdCardDismisser(private val now: () -> Long) {
         cardGoneSince = null
         if (isCardTried) return
 
-        if (screens.any { it.pressInside(AdCard.MENU_BUTTON, AdCard.menuButtonLabels) }) {
+        val opened = screens
+            .filter {
+                it.isFocused &&
+                    !it.isInPictureInPicture &&
+                    !it.showsAny(it.app.bannerCloseButtons)
+            }
+            .any { screen ->
+                val labels = labelsFor(screen.app).menuButtons
+                AdCard.menuButtons.any { button -> screen.pressInside(button, labels) }
+            }
+        if (opened) {
             openedAt = now()
             isDismissed = false
             isCardTried = true
@@ -32,7 +45,11 @@ class AdCardDismisser(private val now: () -> Long) {
     fun dismissCard(screens: List<AppScreen>): Boolean {
         val isLate = now() - (openedAt ?: return false) >= MENU_TIMEOUT_MS
 
-        val dismissing = screens.any { it.pressItem(AdCard.MENU_ENTRY, AdCard.dismissLabels) }
+        val dismissing = screens
+            .filter { it.isMenu() && it.textsOf(AdCard.MENU_ENTRY).size <= AdCard.MAX_MENU_ITEMS }
+            .any { screen ->
+                screen.pressItem(AdCard.MENU_ENTRY, labelsFor(screen.app).safeDismissLabels)
+            }
         if (dismissing) {
             isDismissed = true
         } else if (isLate && !isDismissed) {

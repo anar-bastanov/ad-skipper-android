@@ -16,6 +16,7 @@ class AdHandlerTest {
     private val skippedAds get() = counts.count { it == Counter.SKIPPED_ADS }
     private var now = 0L
     private var pictureInPictureOpen = false
+    private var cardLabels = AdCard.Labels()
 
     private val handler = AdHandler(
         isEnabled = { it in enabled },
@@ -23,6 +24,7 @@ class AdHandlerTest {
         count = { counts += it },
         now = { now },
         isPictureInPictureOpen = { pictureInPictureOpen },
+        adCardLabels = { cardLabels },
     )
 
     private val ad = arrayOf("ad_details_container_layout" to "")
@@ -545,6 +547,107 @@ class AdHandlerTest {
     }
 
     @Test
+    fun `closes an ad card in any language resolved from target app resources`() {
+        cardLabels = AdCard.Labels(
+            menuButtons = AdCard.menuButtonLabels + "Ещё",
+            dismiss = AdCard.dismissLabels + "Закрыть",
+            excluded = AdCard.excludedLabels + "Центр управления рекламой",
+        )
+        val player = FakeScreen(YOUTUBE, AdCard.MENU_BUTTON to "Ещё")
+        assertTrue(handle(listOf(player)))
+        assertEquals(listOf(AdCard.MENU_BUTTON), player.pressed)
+
+        val menu = FakeScreen(
+            YOUTUBE,
+            AdCard.MENU to "",
+            AdCard.MENU_ENTRY to "Центр управления рекламой",
+            AdCard.MENU_ENTRY to "Закрыть",
+            AdCard.OUTSIDE_MENU to "",
+        )
+        handle(listOf(menu, unfocusedScreen()))
+        assertEquals(listOf("${AdCard.MENU_ENTRY}:Закрыть"), menu.pressed)
+
+        handle(listOf(FakeScreen(YOUTUBE)))
+        assertEquals(listOf(Counter.CLOSED_BANNERS), counts)
+    }
+
+    @Test
+    fun `closes a leave-behind card from its overflow menu only when no close button is shown`() {
+        val withClose = FakeScreen(
+            YOUTUBE,
+            "leave_behind_close_button" to "",
+            AdCard.LEAVE_BEHIND_MENU_BUTTON to "More options",
+        )
+        handle(listOf(withClose))
+        assertEquals(listOf("leave_behind_close_button"), withClose.pressed)
+
+        val menuOnly = FakeScreen(YOUTUBE, AdCard.LEAVE_BEHIND_MENU_BUTTON to "More options")
+        assertTrue(handle(listOf(menuOnly)))
+        assertEquals(listOf(AdCard.LEAVE_BEHIND_MENU_BUTTON), menuOnly.pressed)
+
+        val menu = menuScreen("Dismiss")
+        handle(listOf(menu, unfocusedScreen()))
+        assertEquals(listOf(AdCard.MENU_ENTRY), menu.pressed)
+    }
+
+    @Test
+    fun `does not open a card menu when another bottom sheet is already open or window is unfocused`() {
+        val backgroundCard = unfocusedScreen(*card)
+        val userMenu = menuScreen("Quality")
+        assertFalse(handle(listOf(userMenu, backgroundCard)))
+        assertEquals(emptyList<String>(), backgroundCard.pressed)
+        assertEquals(emptyList<String>(), userMenu.pressed)
+
+        val pipCard = smallScreen(*card)
+        assertFalse(handle(listOf(pipCard)))
+        assertEquals(emptyList<String>(), pipCard.pressed)
+    }
+
+    @Test
+    fun `does not click an excluded label or a large unrelated sheet`() {
+        cardLabels = AdCard.Labels(
+            dismiss = setOf("My Ad Center"),
+            excluded = setOf("my ad center"),
+        )
+        val player = FakeScreen(YOUTUBE, *card)
+        handle(listOf(player))
+
+        val adCenterOnly = menuScreen("My Ad Center")
+        now += 1500
+        handle(listOf(adCenterOnly, unfocusedScreen()))
+        assertEquals(listOf(AdCard.OUTSIDE_MENU), adCenterOnly.pressed)
+
+        now += 1000
+        handle(listOf(FakeScreen(YOUTUBE)))
+        now += 1000
+
+        cardLabels = AdCard.Labels()
+        val nextPlayer = FakeScreen(YOUTUBE, *card)
+        handle(listOf(nextPlayer))
+        val settingsMenu = FakeScreen(
+            YOUTUBE,
+            AdCard.MENU to "",
+            AdCard.OUTSIDE_MENU to "",
+            AdCard.MENU_ENTRY to "Quality",
+            AdCard.MENU_ENTRY to "Captions",
+            AdCard.MENU_ENTRY to "Playback speed",
+            AdCard.MENU_ENTRY to "Loop video",
+            AdCard.MENU_ENTRY to "Dismiss",
+        )
+        now += 1500
+        handle(listOf(settingsMenu, unfocusedScreen()))
+        assertEquals(listOf(AdCard.OUTSIDE_MENU), settingsMenu.pressed)
+    }
+
+    @Test
+    fun `does not cover an unresponsive skip button with a card menu`() {
+        val screen = FakeScreen(YOUTUBE, *skippableAd, *card).apply { reacts = false }
+        handle(listOf(screen))
+
+        assertEquals(listOf("skip_ad_button"), screen.pressed)
+    }
+
+    @Test
     fun `answers the pause prompt until it is gone`() {
         for (question in PausePrompt.questions) {
             val screen = FakeScreen(
@@ -661,16 +764,18 @@ class AdHandlerTest {
         FakeScreen(YOUTUBE, *views).apply { isFocused = false }
 }
 
-private class FakeScreen(override val app: TargetApp, vararg views: Pair<String, String>) :
+private class FakeScreen(override val app: TargetApp, vararg entries: Pair<String, String>) :
     AppScreen {
-    private val views = views.toMap()
+    private val views = entries.groupBy({ it.first }, { it.second })
     val pressed = mutableListOf<String>()
     override var isFocused = true
     override var isInPictureInPicture = false
     var reacts = true
     var notSeenYet: String? = null
 
-    override fun textOf(name: String) = views[name].takeIf { name != notSeenYet }
+    override fun textOf(name: String) = textsOf(name).firstOrNull()
+
+    override fun textsOf(name: String) = if (name == notSeenYet) emptyList() else views[name].orEmpty()
 
     override fun press(name: String): Boolean {
         if (name !in views) return false
@@ -679,7 +784,14 @@ private class FakeScreen(override val app: TargetApp, vararg views: Pair<String,
     }
 
     override fun pressInside(name: String, labels: Set<String>) =
-        views[name] in labels && press(name)
+        textsOf(name).any { text -> labels.any { it.equals(text.trim(), ignoreCase = true) } } &&
+            press(name)
 
-    override fun pressItem(name: String, labels: Set<String>) = pressInside(name, labels)
+    override fun pressItem(name: String, labels: Set<String>): Boolean {
+        val match = textsOf(name).firstOrNull { text ->
+            labels.any { it.equals(text.trim(), ignoreCase = true) }
+        } ?: return false
+        pressed += if (textsOf(name).size > 1) "$name:$match" else name
+        return reacts
+    }
 }

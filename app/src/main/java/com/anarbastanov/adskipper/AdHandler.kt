@@ -9,6 +9,9 @@ interface AppScreen {
     /** Returns the text of a visible view, or null if there is no such view. */
     fun textOf(name: String): String?
 
+    /** Returns the texts of all visible views matching [name]. */
+    fun textsOf(name: String): List<String>
+
     /** Presses a visible view and returns whether it accepted the press. */
     fun press(name: String): Boolean
 
@@ -29,9 +32,10 @@ class AdHandler(
     private val count: (Counter) -> Unit,
     private val now: () -> Long,
     isPictureInPictureOpen: () -> Boolean,
+    adCardLabels: (TargetApp) -> AdCard.Labels = { AdCard.Labels() },
 ) {
     private val tracker = AdTracker({ idleTime }, isPictureInPictureOpen)
-    private val cardDismisser = AdCardDismisser { idleTime }
+    private val cardDismisser = AdCardDismisser({ idleTime }, adCardLabels)
     private var skipPressed = false
     private var skippedUntil = 0L
     private var lastPresses = emptySet<Press>()
@@ -59,7 +63,7 @@ class AdHandler(
         val skipping = skipAd(screens, skippable)
         val adPlaying = muteAd(screens, skipping)
         val asking = findPausePrompts(screens)
-        val canOpenMenu = !skipping && !tracker.isAdMissing
+        val canOpenMenu = !skippable && !skipping && !tracker.isAdMissing
         countPresses(
             closeBanners(screens) + closeCards(screens, canOpenMenu) +
                 dismissPromos(screens) + keepPlaying(asking),

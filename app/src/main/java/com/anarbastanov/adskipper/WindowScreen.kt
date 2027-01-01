@@ -19,16 +19,21 @@ class WindowScreen(
     override fun textOf(name: String): String? =
         find(name).firstOrNull()?.let { it.text?.toString().orEmpty() }
 
+    override fun textsOf(name: String): List<String> =
+        find(name).map { it.text?.toString().orEmpty() }
+
     override fun press(name: String): Boolean = find(name).any(::click)
 
     override fun pressInside(name: String, labels: Set<String>): Boolean = find(name)
         .flatMap(::withDescendants)
-        .filter { it.isVisibleToUser && it.contentDescription?.toString() in labels }
+        .filter { it.isVisibleToUser && matchesAny(it.contentDescription, labels) }
         .any(::click)
 
     override fun pressItem(name: String, labels: Set<String>): Boolean = find(name)
-        .filter { it.text?.toString() in labels }
-        .mapNotNull { text -> generateSequence(text) { it.parent }.find { it.isClickable } }
+        .filter { matchesAny(it.text, labels) }
+        .mapNotNull { text ->
+            generateSequence(text) { it.parent }.take(MAX_ANCESTOR_DEPTH).find { it.isClickable }
+        }
         .any(::click)
 
     private fun find(name: String): List<AccessibilityNodeInfo> = name.split('/')
@@ -44,6 +49,15 @@ class WindowScreen(
     private fun children(node: AccessibilityNodeInfo) =
         (0 until node.childCount).mapNotNull(node::getChild)
 
+    private fun matchesAny(value: CharSequence?, labels: Set<String>): Boolean {
+        val text = value?.toString()?.trim()?.takeIf(String::isNotEmpty) ?: return false
+        return labels.any { it.equals(text, ignoreCase = true) }
+    }
+
     private fun click(node: AccessibilityNodeInfo) = node.isClickable && node.isEnabled &&
         node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+
+    private companion object {
+        const val MAX_ANCESTOR_DEPTH = 5
+    }
 }

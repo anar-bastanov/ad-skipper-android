@@ -393,12 +393,20 @@ class AdHandlerTest {
 
     @Test
     fun `closes the panel of an ad, but no other panel`() {
-        val adPanel = FakeScreen(YOUTUBE, *ad, "engagement_panel/panel_header" to "Close ad panel")
-        val comments = FakeScreen(YOUTUBE, *ad, "engagement_panel/panel_header" to "Close")
-        handle(listOf(adPanel, comments))
+        val labels = listOf(
+            "Close ad panel",
+            "Collapse ad",
+            "Reklam panelini bağlayın",
+            "Reklamı yığışdırın",
+        )
+        for (label in labels) {
+            val adPanel = FakeScreen(YOUTUBE, *ad, AdPanel.HEADER to label)
+            val comments = FakeScreen(YOUTUBE, *ad, AdPanel.HEADER to "Close")
+            handle(listOf(adPanel, comments))
 
-        assertEquals(listOf("engagement_panel/panel_header"), adPanel.pressed)
-        assertEquals(emptyList<String>(), comments.pressed)
+            assertEquals(listOf(AdPanel.HEADER), adPanel.pressed)
+            assertEquals(emptyList<String>(), comments.pressed)
+        }
     }
 
     @Test

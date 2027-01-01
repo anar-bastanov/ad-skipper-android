@@ -35,7 +35,7 @@
     <string name="mute_ads">Mute ads</string>
     <string name="mute_ads_summary">Silence media sound until the ad is over</string>
     <string name="close_banners">Close ad banners</string>
-    <string name="close_banners_summary">Remove the cards and panels that some ads open. Panels only close in English.</string>
+    <string name="close_banners_summary">Remove the cards and panels that some ads open. Some only close in English and Azerbaijani.</string>
 
     <string name="section_interruptions">Interruptions</string>
     <string name="dismiss_promos">Dismiss promotions</string>

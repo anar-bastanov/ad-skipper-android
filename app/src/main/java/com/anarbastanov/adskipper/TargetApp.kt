@@ -44,7 +44,12 @@ enum class TargetApp(
 object AdPanel {
     const val HEADER = "engagement_panel/panel_header"
 
-    val closeLabels = setOf("Close ad panel", "Collapse ad")
+    val closeLabels = setOf(
+        "Close ad panel",
+        "Collapse ad",
+        "Reklam panelini bağlayın",
+        "Reklamı yığışdırın",
+    )
 }
 
 object AdCard {

@@ -74,10 +74,21 @@ If you encounter warnings or setup issues, **read below**.
 - **Covered video:** Ad Skipper only sees ads while the app is visible. If you leave the app during an ad, or something covers it completely, such as the notification shade, the sound comes back after about two seconds.
 - **Picture-in-picture:** ads can be muted but not skipped. Android does not let any app press buttons inside a picture-in-picture window. The sound comes back a few seconds after the ad.
 - **Muting** affects all media sound, because Android has no way to mute a single app. If you turn the volume up during an ad, Ad Skipper leaves it alone until that ad is skipped or the ads are over.
-- **Keep playing** recognizes the question by its words, so it only works when YouTube is in English or Azerbaijani.
 - **YouTube Music:** ads are skipped and muted there, but closing banners and dismissing promotions only work in YouTube.
-- **Cards on top of the video** close in any language if they have an **X**. Some only have a three-dot menu, which Ad Skipper opens for a moment to choose **Dismiss**. It finds that by its words, so this only works when YouTube is in English or Azerbaijani.
-- **"Sponsored" panels** are recognized by the label of their close button, so they too only close in English or Azerbaijani.
+- **Cards without an X** can only be closed from their three-dot menu, so you may see it open for a moment.
+- **Languages:** some features only work when YouTube is in a [supported language](#supported-languages).
+
+## Supported languages
+
+Most features work whatever language YouTube is in. These three have to recognize exact words, so they only work in the languages below and do nothing in any other:
+
+- Closing cards that only have a three-dot menu
+- Closing "Sponsored" panels
+- Keep playing
+
+**Languages:** English, Azerbaijani
+
+Yours is missing? You can help to [add it](CONTRIBUTING.md#adding-a-language).
 
 ## Privacy
 
@@ -87,48 +98,9 @@ Ad Skipper is **open source** and collects no data. Nothing it sees on your scre
 
 Ad Skipper is an [accessibility service](https://developer.android.com/guide/topics/ui/accessibility/service). When something changes on the screen of YouTube, Android notifies it, and it looks for a few views by the names that YouTube itself gives them, such as `skip_ad_button`. Only the pause question, the "Sponsored" panels and the menu of ad cards have no names of their own to go by, so those are recognized by their exact words. It never taps at positions on the screen and never reads images or guesses. While no ad is playing, it does nothing between those notifications, so it barely uses any battery.
 
-If a YouTube update breaks a feature, the names and words to adjust are all in [`TargetApp.kt`](app/src/main/java/com/anarbastanov/adskipper/TargetApp.kt).
+## Contributing
 
-| File | Purpose |
-| --- | --- |
-| [`ClickerAccessibilityService.kt`](app/src/main/java/com/anarbastanov/adskipper/ClickerAccessibilityService.kt) | Receives events and decides when to look at the screen |
-| [`AdHandler.kt`](app/src/main/java/com/anarbastanov/adskipper/AdHandler.kt) | Decides what to press and when to mute |
-| [`AdTracker.kt`](app/src/main/java/com/anarbastanov/adskipper/AdTracker.kt) | Tells when an ad is over, even if it is hidden for a moment |
-| [`AdCardDismisser.kt`](app/src/main/java/com/anarbastanov/adskipper/AdCardDismisser.kt) | Closes the ad cards that only have a menu |
-| [`AdMuter.kt`](app/src/main/java/com/anarbastanov/adskipper/AdMuter.kt) | Mutes, and makes sure the sound always comes back |
-| [`TargetApp.kt`](app/src/main/java/com/anarbastanov/adskipper/TargetApp.kt) | Names of the views in YouTube and YouTube Music |
-| [`Updates.kt`](app/src/main/java/com/anarbastanov/adskipper/Updates.kt) | Looks for new versions and decides when to announce them |
-| [`MainActivity.kt`](app/src/main/java/com/anarbastanov/adskipper/MainActivity.kt) | The settings screen |
-
-## Building
-
-Open the project in Android Studio, or use the command line:
-
-```sh
-./gradlew assembleDebug             # build the app
-./gradlew lint testDebugUnitTest    # check the code and run unit tests
-./gradlew connectedDebugAndroidTest # run tests on a connected device or emulator
-```
-
-### Releasing
-
-Pushing a version tag builds, signs and publishes that version on GitHub:
-
-1. Set `appVersion` in [`app/build.gradle.kts`](app/build.gradle.kts) and commit it.
-
-2. Tag the commit with the same version and push the tag:
-
-   ```sh
-   git tag v1.0.0
-   git push origin v1.0.0
-   ```
-
-The [workflow](.github/workflows/release.yml) needs two repository secrets, under `Settings > Secrets and variables > Actions`:
-
-| Secret | Value |
-| --- | --- |
-| `KEYSTORE_BASE64` | The keystore file, encoded as Base64 |
-| `KEYSTORE_PASSWORD` | The password of the keystore, which is also the password of its key |
+Bug reports, ideas and new languages are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how the code is organized, how to build it and how to add a language.
 
 ## License
 

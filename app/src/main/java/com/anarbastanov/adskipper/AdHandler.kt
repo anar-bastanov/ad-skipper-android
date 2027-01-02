@@ -59,7 +59,7 @@ class AdHandler(
         val skipping = skipAd(screens, skippable)
         val adPlaying = muteAd(screens, skipping)
         val asking = findPausePrompts(screens)
-        val canOpenMenu = !skipping && !tracker.isAdMissing
+        val canOpenMenu = !skippable && !skipping && !tracker.isAdMissing
         countPresses(
             closeBanners(screens) + closeCards(screens, canOpenMenu) +
                 dismissPromos(screens) + keepPlaying(asking),

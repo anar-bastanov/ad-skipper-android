@@ -521,6 +521,15 @@ class AdHandlerTest {
     }
 
     @Test
+    fun `does not cover the skip button when the user wants to press it`() {
+        enabled -= Option.SKIP_ADS
+        val screen = FakeScreen(YOUTUBE, *skippableAd, *card)
+        handle(listOf(screen))
+
+        assertEquals(emptyList<String>(), screen.pressed)
+    }
+
+    @Test
     fun `turns the sound on before it opens the menu of a card that outlives its ad`() {
         handle(listOf(FakeScreen(YOUTUBE, *ad)))
         val screen = FakeScreen(YOUTUBE, *card)

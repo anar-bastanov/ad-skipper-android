@@ -53,12 +53,15 @@ object AdPanel {
 }
 
 object AdCard {
-    const val MENU_BUTTON = "collapsible_ad_cta_overlay_container/overflow_button"
     const val MENU = "design_bottom_sheet"
     const val MENU_ENTRY = "design_bottom_sheet/list_item_text"
     const val OUTSIDE_MENU = "touch_outside"
 
-    val menuButtonLabels = setOf("More options", "Digər seçimlər")
+    val menuButtons = listOf(
+        "collapsible_ad_cta_overlay_container/overflow_button",
+        "ad_leave_behind_cta_overflow_button",
+    )
+    val menuButtonLabels = setOf("More options", "Digər seçimlər", "Digər variantlar")
     val dismissLabels = setOf("Dismiss", "Qapadın")
 }
 

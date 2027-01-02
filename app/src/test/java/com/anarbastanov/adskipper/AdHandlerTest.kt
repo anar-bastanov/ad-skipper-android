@@ -28,7 +28,7 @@ class AdHandlerTest {
     private val ad = arrayOf("ad_details_container_layout" to "")
     private val smallAd = arrayOf("player_overlays/ad_badge" to "Sponsored")
     private val skippableAd = arrayOf(*ad, "skip_ad_button" to "")
-    private val card = arrayOf(AdCard.MENU_BUTTON to "More options")
+    private val card = arrayOf(MENU_BUTTON to "More options")
 
     @Test
     fun `leaves a normal video alone`() {
@@ -414,9 +414,9 @@ class AdHandlerTest {
         val labels = mapOf("More options" to "Dismiss", "Digər seçimlər" to "Qapadın")
         for ((button, entry) in labels) {
             counts.clear()
-            val player = FakeScreen(YOUTUBE, AdCard.MENU_BUTTON to button)
+            val player = FakeScreen(YOUTUBE, MENU_BUTTON to button)
             repeat(2) { assertTrue(handle(listOf(player))) }
-            assertEquals(listOf(AdCard.MENU_BUTTON), player.pressed)
+            assertEquals(listOf(MENU_BUTTON), player.pressed)
 
             val menu = menuScreen(entry)
             handle(listOf(menu, unfocusedScreen()))
@@ -425,6 +425,24 @@ class AdHandlerTest {
 
             repeat(2) { assertFalse(handle(listOf(FakeScreen(YOUTUBE)))) }
             assertEquals(listOf(Counter.CLOSED_BANNERS), counts)
+            now += 1000
+        }
+    }
+
+    @Test
+    fun `opens the menu of a card that stays after an ad unless it has a close button`() {
+        for (label in listOf("More options", "Digər variantlar")) {
+            val card = arrayOf(LEFT_MENU_BUTTON to label)
+            val closable = FakeScreen(YOUTUBE, *card, "leave_behind_close_button" to "")
+            handle(listOf(closable))
+            assertEquals(listOf("leave_behind_close_button"), closable.pressed)
+
+            val menuOnly = FakeScreen(YOUTUBE, *card)
+            handle(listOf(menuOnly))
+            assertEquals(listOf(LEFT_MENU_BUTTON), menuOnly.pressed)
+
+            handle(listOf(menuScreen("Dismiss")))
+            handle(listOf(FakeScreen(YOUTUBE)))
             now += 1000
         }
     }
@@ -444,7 +462,7 @@ class AdHandlerTest {
 
     @Test
     fun `does not open a menu in an unknown language`() {
-        val screen = FakeScreen(YOUTUBE, AdCard.MENU_BUTTON to "Weitere Optionen")
+        val screen = FakeScreen(YOUTUBE, MENU_BUTTON to "Weitere Optionen")
 
         assertFalse(handle(listOf(screen)))
         assertEquals(emptyList<String>(), screen.pressed)
@@ -483,7 +501,7 @@ class AdHandlerTest {
             handle(listOf(FakeScreen(YOUTUBE)))
             now += 1000
 
-            assertEquals(listOf(AdCard.MENU_BUTTON), player.pressed)
+            assertEquals(listOf(MENU_BUTTON), player.pressed)
         }
         assertEquals(List(3) { Counter.CLOSED_BANNERS }, counts)
     }
@@ -495,7 +513,7 @@ class AdHandlerTest {
         now += 1500
 
         assertFalse(handle(listOf(player)))
-        assertEquals(listOf(AdCard.MENU_BUTTON), player.pressed)
+        assertEquals(listOf(MENU_BUTTON), player.pressed)
     }
 
     @Test
@@ -539,7 +557,7 @@ class AdHandlerTest {
         now += 100
         handle(listOf(screen))
         assertFalse(volume.isSilent)
-        assertEquals(listOf(AdCard.MENU_BUTTON), screen.pressed)
+        assertEquals(listOf(MENU_BUTTON), screen.pressed)
     }
 
     @Test
@@ -669,6 +687,9 @@ class AdHandlerTest {
     private fun unfocusedScreen(vararg views: Pair<String, String>) =
         FakeScreen(YOUTUBE, *views).apply { isFocused = false }
 }
+
+private const val MENU_BUTTON = "collapsible_ad_cta_overlay_container/overflow_button"
+private const val LEFT_MENU_BUTTON = "ad_leave_behind_cta_overflow_button"
 
 private class FakeScreen(override val app: TargetApp, vararg views: Pair<String, String>) :
     AppScreen {

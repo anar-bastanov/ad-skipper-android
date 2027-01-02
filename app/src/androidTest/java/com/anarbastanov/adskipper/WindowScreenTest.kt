@@ -158,7 +158,7 @@ class WindowScreenTest {
         }
         waitUntil("the player is back") { handleAdsWhileMuted() && isPlayerOpen() }
 
-        assertNull(screens().single().textOf(AdCard.MENU_BUTTON))
+        assertNull(screens().single().textOf("overflow_button"))
         assertEquals("Sponsored", screens().single().textOf("ad_progress_text"))
     }
 
@@ -174,7 +174,7 @@ class WindowScreenTest {
             assertFalse(isMenuOpen())
             SystemClock.sleep(100)
         }
-        assertEquals("⋮", screens().single().textOf(AdCard.MENU_BUTTON))
+        assertEquals("⋮", screens().single().textOf("overflow_button"))
     }
 
     @Test

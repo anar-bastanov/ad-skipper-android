@@ -13,7 +13,7 @@ class AdCardDismisser(private val now: () -> Long) {
     fun openMenu(screens: List<AppScreen>) {
         if (isActive) return
 
-        if (screens.none { it.textOf(AdCard.MENU_BUTTON) != null }) {
+        if (screens.none { it.showsAny(AdCard.menuButtons) }) {
             cardGoneSince = cardGoneSince ?: now()
             return
         }
@@ -22,7 +22,7 @@ class AdCardDismisser(private val now: () -> Long) {
         cardGoneSince = null
         if (isCardTried) return
 
-        if (screens.any { it.pressInside(AdCard.MENU_BUTTON, AdCard.menuButtonLabels) }) {
+        if (screens.any { it.pressMenuButton() }) {
             openedAt = now()
             isDismissed = false
             isCardTried = true
@@ -42,6 +42,9 @@ class AdCardDismisser(private val now: () -> Long) {
         if (isLate || (isDismissed && !dismissing)) openedAt = null
         return dismissing
     }
+
+    private fun AppScreen.pressMenuButton() = !showsAny(app.bannerCloseButtons) &&
+        AdCard.menuButtons.any { pressInside(it, AdCard.menuButtonLabels) }
 
     private companion object {
         const val MENU_TIMEOUT_MS = 1_500L

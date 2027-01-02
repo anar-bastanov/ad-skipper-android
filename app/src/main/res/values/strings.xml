@@ -35,13 +35,13 @@
     <string name="mute_ads">Mute ads</string>
     <string name="mute_ads_summary">Silence media sound until the ad is over</string>
     <string name="close_banners">Close ad banners</string>
-    <string name="close_banners_summary">Remove the cards and panels that some ads open. Some only close in English and Azerbaijani.</string>
+    <string name="close_banners_summary">Remove the cards and panels that some ads open. Some only close in supported languages.</string>
 
     <string name="section_interruptions">Interruptions</string>
     <string name="dismiss_promos">Dismiss promotions</string>
     <string name="dismiss_promos_summary">Decline Premium offers and other pop-ups at the bottom</string>
     <string name="keep_playing">Keep playing</string>
-    <string name="keep_playing_summary">Answer Yes when YouTube asks if you are still watching. Works in English and Azerbaijani.</string>
+    <string name="keep_playing_summary">Answer Yes when YouTube asks if you are still watching. Only works in supported languages.</string>
 
     <string name="section_apps">Apps</string>
     <string name="youtube">YouTube</string>
